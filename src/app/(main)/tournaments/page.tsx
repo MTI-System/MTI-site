@@ -114,7 +114,7 @@ export default async function TournamentsPage({
   }
   if (!sp.year) {
     isNoRefresh = true
-    sp.year = "2026"
+    sp.year = "2027"
   }
   if (!sp.tt) {
     isNoRefresh = true
