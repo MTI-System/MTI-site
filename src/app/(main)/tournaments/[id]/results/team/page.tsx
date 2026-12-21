@@ -3,6 +3,7 @@ import { makeTournamentsStoreServer } from "@/api/tournaments/serverStore"
 import FinalTable from "@/components/tournamentPage/FinalTable"
 import ResultsTable from "@/components/tournamentPage/ResutsTable"
 import { Metadata } from "next"
+import Link from "next/link"
 import { Suspense } from "react"
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -42,6 +43,8 @@ export default async function TournamentResultPage({ params }: { params: Promise
         {finalFight && <FinalTable fightId={finalFight.id} tournamentId={Number(id)} />}
         <ResultsTable tournamentId={Number(id)} />
       </Suspense>
+      <Link href={"/scoring-rules"} className="inline-block my-4 mx-5 text-text-main font-bold transition-colors hover:text-text-hover cursor-pointer">Прочитать про корректность подсчета результатов *тык*</Link>
     </>
   )
 }
+
