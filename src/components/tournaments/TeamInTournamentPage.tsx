@@ -3,9 +3,16 @@ import UsersProviderWrapper from "@/api/users/ClientWrapper"
 import { TeamInTournamentInterface } from "@/types/TournamentsAPI"
 import { Avatar } from "@base-ui-components/react"
 
+import { fullName, type Participant } from "@/api/ypt/model"
 import { UserAvatarWithTitleByID } from "@/components/ui/Avatars"
 
-export default function TeamInTournamentPage({ mainData }: { mainData: TeamInTournamentInterface }) {
+export default function TeamInTournamentPage({
+  mainData,
+  members,
+}: {
+  mainData: TeamInTournamentInterface
+  members?: Participant[]
+}) {
   return (
     <div className=" ">
       <div className=" ">
@@ -16,18 +23,29 @@ export default function TeamInTournamentPage({ mainData }: { mainData: TeamInTou
 
       <UsersProviderWrapper>
         <div className="flex flex-wrap items-center justify-center gap-4 p-6">
-          <UserAvatarWithTitleByID
-            PeoplesIDs={mainData.players?.map(it=>{
-              if (typeof it === "number"){
-                return it
-              }
-              else{
-                return it.id
-              }
-            })}
-            changeclassNameAvatar="inline-flex items-center  justify-center overflow-hidden rounded-full size-28 sm:size-28 text-xl"
-            changeclassNameTextUnderAvatar="text-xl p-7 "
-          />
+          {members ? (
+            members.map((p) => (
+              <div key={p.id} className="text-text-main flex flex-col items-center gap-5 p-4 text-xl">
+                <span className="bg-hover flex size-28 items-center justify-center rounded-full">
+                  {p.secondName[0]}
+                  {p.firstName[0]}
+                </span>
+                {fullName(p)}
+              </div>
+            ))
+          ) : (
+            <UserAvatarWithTitleByID
+              PeoplesIDs={mainData.players?.map((it) => {
+                if (typeof it === "number") {
+                  return it
+                } else {
+                  return it.id
+                }
+              })}
+              changeclassNameAvatar="inline-flex items-center  justify-center overflow-hidden rounded-full size-28 sm:size-28 text-xl"
+              changeclassNameTextUnderAvatar="text-xl p-7 "
+            />
+          )}
         </div>
       </UsersProviderWrapper>
     </div>

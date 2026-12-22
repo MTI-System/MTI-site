@@ -1,0 +1,528 @@
+"use client"
+import { useState, useTransition } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { save } from "@/api/ypt/action"
+import { form, text, type Submit, type EditorProps } from "./forms"
+import {
+  names,
+  basePath,
+  statuses,
+  userRoles,
+  fullName,
+  problemName,
+  type Kind,
+  type Team,
+  type Problem,
+  type Tournament,
+} from "@/api/ypt/model"
+import { Draw, FightEditor, FinalFight } from "./FightEditor"
+import s from "./admin.module.css"
+
+function useSave(kind: Kind, source?: Tournament) {
+  const [snapshot, setSnapshot] = useState<{ source: Tournament; updated: Tournament }>()
+  const router = useRouter()
+  const [pending, start] = useTransition()
+  const [notice, setNotice] = useState<{ error?: string; message?: string }>({})
+  const submit: Submit = (op, variables, confirmText, reset) => {
+    if (pending || (confirmText && !window.confirm(confirmText))) return
+    setNotice({})
+    start(async () => {
+      try {
+        const result = await save(kind, source?.id ?? "", op, variables)
+        if (result.error || !result.id) {
+          setNotice({ error: result.error || "Изменения не сохранены" })
+          return
+        }
+        if (op === "create") {
+          router.replace(basePath(kind, result.id) + "/admin")
+          return
+        }
+        if (op === "remove") {
+          router.replace("/tournaments?tt=1")
+          return
+        }
+        reset?.reset()
+        setNotice({ message: "Сохранено" })
+        if (source && result.updated) setSnapshot({ source, updated: result.updated })
+        else router.refresh()
+      } catch {
+        setNotice({ error: "Не удалось сохранить изменения. Проверьте соединение." })
+      }
+    })
+  }
+  const feedback = (pending || notice.error || notice.message) && (
+    <div className={s.message} role={notice.error ? "alert" : "status"}>
+      <div className={s.between}>
+        {pending ? "Сохраняем…" : notice.error || notice.message}
+        {!pending && (
+          <button type="button" aria-label="Закрыть" onClick={() => setNotice({})}>
+            ×
+          </button>
+        )}
+      </div>
+    </div>
+  )
+  return { submit, pending, feedback, updated: snapshot && snapshot.source === source ? snapshot.updated : undefined }
+}
+export function Create({ defaultYear }: { defaultYear: number }) {
+  const [kind, setKind] = useState<Kind>("siberian-ypt")
+  const { submit, pending, feedback } = useSave(kind)
+  return (
+    <div className={s.root} style={{ maxWidth: "52rem" }}>
+      <Link href="/tournaments?tt=1">← Все турниры</Link>
+      <h1>Новый турнир</h1>
+      {feedback}
+      <section>
+        <form
+          onSubmit={form((data) => {
+            const fields = Object.fromEntries(Array.from(data.keys(), (k) => [k, text(data, k) || null]))
+            submit("create", {
+              ...fields,
+              year: Number(text(data, "year")),
+              tournamentDescription: text(data, "tournamentDescription"),
+            })
+          })}
+        >
+          <fieldset disabled={pending}>
+            <div className={s.grid}>
+              <label>
+                Турнир
+                <select value={kind} onChange={(e) => setKind(e.target.value as Kind)}>
+                  {Object.entries(names).map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Год турнира
+                <input type="number" name="year" required step={1} defaultValue={defaultYear} />
+              </label>
+            </div>
+            <label>
+              Название
+              <input name="tournamentTitle" maxLength={255} required pattern=".*\S.*" />
+            </label>
+            <label>
+              Описание
+              <textarea name="tournamentDescription" maxLength={8192} rows={3} />
+            </label>
+            <div className={s.grid}>
+              <label>
+                Начало
+                <input type="datetime-local" name="beginDate" />
+              </label>
+              <label>
+                Окончание
+                <input type="datetime-local" name="endDate" />
+              </label>
+            </div>
+            <label>
+              Место проведения
+              <input name="location" />
+            </label>
+            <div className={s.grid}>
+              {[
+                ["bannerImageUrl", "Баннер"],
+                ["logoImageUrl", "Логотип"],
+              ].map(([key, title]) => (
+                <label key={key}>
+                  {title}
+                  <input type="url" name={key} maxLength={255} placeholder="https://…" />
+                </label>
+              ))}
+            </div>
+            <label>
+              Дополнительная информация
+              <textarea rows={5} name="informationText" />
+            </label>
+            <p>
+              Турнир появится в черновиках. Вы сможете добавить команды, провести жеребьёвку и открыть турнир для
+              зрителей.
+            </p>
+            <button type="submit">Создать черновик</button>
+          </fieldset>
+        </form>
+      </section>
+    </div>
+  )
+}
+export function Admin({ kind, tournament }: { kind: Kind; tournament: Tournament }) {
+  const { submit, feedback, pending, updated } = useSave(kind, tournament)
+  const t = updated ?? tournament
+  const [tab, setTab] = useState(0)
+  const props = { kind, t, submit }
+  const fights = t.fightGroups.flatMap((g) => g.fights)
+  return (
+    <div className={s.root}>
+      <div className={s.between}>
+        <Link href={basePath(kind, t.id) + "/info/about"}>← Страница турнира</Link>
+        <span>
+          {names[kind]} · {t.year}
+        </span>
+      </div>
+      <h1>{t.title}</h1>
+      <div className={s.row}>
+        <strong>{statuses[t.tournamentStatus]}</strong> · Команды {t.teams.length} · Участники {t.users.length} · Бои{" "}
+        {fights.length}
+      </div>
+      <nav>
+        {["Турнир", "Задачи", "Команды", "Участники", "Жеребьёвка", "Финал", "Бои и оценки"].map((item, i) => (
+          <button type="button" key={i} aria-pressed={i === tab} onClick={() => setTab(i)}>
+            {item}
+          </button>
+        ))}
+      </nav>
+      {feedback}
+      <fieldset disabled={pending}>
+        {tab === 0 && (
+          <div className={s.columns}>
+            <section>
+              <h2>Статус турнира</h2>
+              <form onSubmit={form((d) => submit("status", { newStatus: text(d, "status") }))}>
+                <label>
+                  Статус
+                  <select name="status" defaultValue={t.tournamentStatus}>
+                    {Object.entries(statuses).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p>Черновик доступен только владельцам. При смене статуса турнир станет виден в общем списке.</p>
+                <button type="submit">Сохранить статус</button>
+              </form>
+            </section>
+            <section>
+              <h2>Этапы турнира</h2>
+              {t.fightGroups.map((g) => (
+                <div className={s.between} key={g.id}>
+                  <span>{g.title}</span>
+                  <small>Боев · {g.fights.length}</small>
+                </div>
+              ))}
+              <button type="button" className="text-accent-primary" onClick={() => setTab(4)}>
+                Перейти к жеребьёвке →
+              </button>
+            </section>
+            <details>
+              <summary>Удаление турнира</summary>
+              <p>Будут удалены турнир и его задачи, права на турнир отключатся.</p>
+              <button
+                type="button"
+                className={s.danger}
+                onClick={() => submit("remove", {}, `Удалить «${t.title}» вместе с задачами и правами доступа?`)}
+              >
+                Удалить турнир
+              </button>
+            </details>
+          </div>
+        )}
+        {tab === 1 && <Problems {...props} />}
+        {tab === 2 && <Teams {...props} />}
+        {tab === 3 && <People {...props} />}
+        {tab === 4 && <Draw {...props} />}
+        {tab === 5 && <FinalFight {...props} />}
+        {tab === 6 && <FightEditor {...props} />}
+      </fieldset>
+    </div>
+  )
+}
+function Problems({ t, submit }: EditorProps) {
+  const problems = [...t.problems].sort((a, b) => a.problemNumber - b.problemNumber)
+  const nextNumber = (problems.at(-1)?.problemNumber ?? 0) + 1
+  return (
+    <div className={s.columns}>
+      <section>
+        <h2>Новая задача</h2>
+        <form
+          onSubmit={form((data, el) =>
+            submit(
+              "addProblem",
+              {
+                problemNumber: Number(text(data, "problemNumber")),
+                title: text(data, "title"),
+                text: text(data, "text"),
+              },
+              undefined,
+              el,
+            ),
+          )}
+        >
+          <label>
+            Номер задачи
+            <input key={nextNumber} name="problemNumber" type="number" step={1} required defaultValue={nextNumber} />
+          </label>
+          <label>
+            Название
+            <input name="title" required maxLength={255} />
+          </label>
+          <label>
+            Условие
+            <textarea name="text" required maxLength={8192} rows={8} />
+          </label>
+          <p>Задача появится на странице турнира сразу после добавления. Год задачи — {t.year}.</p>
+          <button type="submit">Добавить задачу</button>
+        </form>
+      </section>
+      <section>
+        <h2>Задачи турнира · {problems.length}</h2>
+        {!problems.length && <p>Пока нет задач</p>}
+        {problems.map((problem) => (
+          <details key={problem.problemID} className="wrap-anywhere">
+            <summary>{problemName(problem)}</summary>
+            <p className="whitespace-pre-wrap">{problem.text}</p>
+          </details>
+        ))}
+      </section>
+    </div>
+  )
+}
+function TeamProblems({ problems, selected = [] }: { problems: Problem[]; selected?: Problem[] }) {
+  const options = new Map([...problems, ...selected].map((p) => [p.problemID, p]))
+  const checked = new Set(selected.map((p) => p.problemID))
+  return (
+    <>
+      <h3>Задачи команды</h3>
+      <p>Команда сможет принимать вызовы только по выбранным задачам.</p>
+      {!options.size && <p>В турнире пока нет задач.</p>}
+      {Array.from(options.values())
+        .sort((a, b) => a.problemNumber - b.problemNumber)
+        .map((p) => (
+          <label key={p.problemID}>
+            <input name="problem" type="checkbox" value={p.problemID} defaultChecked={checked.has(p.problemID)} />
+            {problemName(p)}
+          </label>
+        ))}
+    </>
+  )
+}
+
+function TeamEditor({ kind, t, team, submit }: EditorProps & { team: Team }) {
+  const selected = team.problems?.map((p) => p.problemID) ?? []
+  return (
+    <details className="mt-3" key={JSON.stringify([team.title, team.isOutsideScore, selected])}>
+      <summary>Редактировать команду</summary>
+      <form
+        onSubmit={form((data, el) => {
+          const changes: { title?: string; problems?: string[]; isOutsideScore?: boolean } = {}
+          const title = text(data, "title")
+          if (title !== team.title) changes.title = title
+          if (kind === "bobr-trophy-ypt") {
+            const problems = data.getAll("problem").map(String)
+            if (problems.length !== selected.length || problems.some((id) => !selected.includes(id)))
+              changes.problems = problems
+          } else {
+            const isOutsideScore = data.has("isOutsideScore")
+            if (isOutsideScore !== team.isOutsideScore) changes.isOutsideScore = isOutsideScore
+          }
+          if (Object.keys(changes).length) submit("updateTeam", { teamInTournamentID: team.id, ...changes })
+          else el.closest("details")?.removeAttribute("open")
+        })}
+      >
+        <label>
+          Название команды
+          <input name="title" defaultValue={team.title} required pattern=".*\S.*" maxLength={100} />
+        </label>
+        {kind === "bobr-trophy-ypt" ? (
+          <TeamProblems problems={t.problems} selected={team.problems} />
+        ) : (
+          <label>
+            <input name="isOutsideScore" type="checkbox" defaultChecked={team.isOutsideScore} />
+            Вне зачёта
+          </label>
+        )}
+        <button type="submit">Сохранить команду</button>
+      </form>
+    </details>
+  )
+}
+
+function Teams({ kind, t, submit }: EditorProps) {
+  const assigned = new Set(t.fightGroups.flatMap((g) => g.fights.flatMap((f) => f.teams.map((x) => x.id))))
+  return (
+    <div className={s.columns}>
+      <section>
+        <h2>Регистрация команды</h2>
+        <form
+          onSubmit={form((d, el) => {
+            const globalTeamID = text(d, "globalTeamID") || null,
+              teamNameInTournament = text(d, "teamNameInTournament") || null
+            if (!globalTeamID && !teamNameInTournament) {
+              window.alert("Укажите название или ID команды")
+              return
+            }
+            submit(
+              "addTeams",
+              {
+                teams: [
+                  {
+                    globalTeamID,
+                    teamNameInTournament,
+                    ...(kind === "bobr-trophy-ypt" ? { problems: d.getAll("problem") } : {}),
+                  },
+                ],
+              },
+              undefined,
+              el,
+            )
+          })}
+        >
+          <label>
+            Название команды
+            <input name="teamNameInTournament" />
+          </label>
+          <label>
+            ID глобальной команды
+            <input
+              name="globalTeamID"
+              inputMode="numeric"
+              pattern="[1-9][0-9]*"
+              placeholder="Если команда уже существует"
+            />
+          </label>
+          <p>Укажите хотя бы одно поле. Без названия будет использовано имя глобальной команды.</p>
+          {kind === "bobr-trophy-ypt" && <TeamProblems problems={t.problems} />}
+          <button type="submit">Добавить команду</button>
+        </form>
+      </section>
+      <section>
+        <h2>Команды · {t.teams.length}</h2>
+        {t.teams.map((team) => (
+          <div className={s.item} key={team.id}>
+            <div className={s.between}>
+              <strong>{team.title}</strong>
+              {assigned.has(team.id) ? (
+                <small>Назначена на бой</small>
+              ) : (
+                <button
+                  className={s.danger}
+                  type="button"
+                  onClick={() =>
+                    submit("removeTeam", { teamInTournamentID: team.id }, `Снять команду «${team.title}» с турнира?`)
+                  }
+                >
+                  Снять
+                </button>
+              )}
+            </div>
+            <p>{team.members.map(fullName).join(", ") || "Без участников"}</p>
+            {team.isOutsideScore && <p>Вне зачёта</p>}
+            {team.problems && <p>Задачи · {team.problems.map((p) => p.problemNumber).join(", ") || "не выбраны"}</p>}
+            <TeamEditor kind={kind} t={t} team={team} submit={submit} />
+          </div>
+        ))}
+      </section>
+    </div>
+  )
+}
+function People({ t, submit }: EditorProps) {
+  const [filter, setFilter] = useState("")
+  const assigned = new Set(
+    t.fightGroups.flatMap((g) =>
+      g.fights.flatMap((f) => [
+        ...f.jury.map((j) => j.id),
+        ...f.actions.flatMap((a) => a.performances.map((p) => p.player?.id)),
+      ]),
+    ),
+  )
+  const teams = new Map(t.teams.flatMap((team) => team.members.map((m) => [m.id, team.title] as const)))
+  return (
+    <div className={s.columns}>
+      <section>
+        <h2>Новый участник</h2>
+        <form
+          onSubmit={form((d, el) =>
+            submit(
+              "addUsers",
+              {
+                users: [
+                  {
+                    secondName: text(d, "secondName"),
+                    firstName: text(d, "firstName"),
+                    patronymic: text(d, "patronymic"),
+                    teamId: text(d, "teamId") || null,
+                    roles: d.getAll("roles"),
+                  },
+                ],
+              },
+              undefined,
+              el,
+            ),
+          )}
+        >
+          <label>
+            Фамилия
+            <input name="secondName" required />
+          </label>
+          <label>
+            Имя
+            <input name="firstName" required />
+          </label>
+          <label>
+            Отчество
+            <input name="patronymic" />
+          </label>
+          <label>
+            Команда
+            <select name="teamId">
+              <option value="">Без команды</option>
+              {t.teams.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <h3>Роли</h3>
+          <div className={s.row}>
+            {Object.entries(userRoles).map(([key, title]) => (
+              <label key={key}>
+                <input name="roles" type="checkbox" value={key} />
+                {title}
+              </label>
+            ))}
+          </div>
+          <button type="submit">Добавить участника</button>
+        </form>
+      </section>
+      <section>
+        <h2>Участники · {t.users.length}</h2>
+        <input
+          type="search"
+          aria-label="Поиск участников"
+          placeholder="Найти по имени или команде"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        />
+        {t.users
+          .filter((u) => (fullName(u) + " " + (teams.get(u.id) ?? "")).toLowerCase().includes(filter.toLowerCase()))
+          .map((u) => (
+            <div className={s.item} key={u.id}>
+              <div className={s.between}>
+                <strong>{fullName(u)}</strong>
+                {!assigned.has(u.id) && (
+                  <button
+                    type="button"
+                    className={s.danger}
+                    onClick={() =>
+                      submit("removeUser", { userID: u.id }, `Удалить регистрацию участника ${fullName(u)}?`)
+                    }
+                  >
+                    Удалить
+                  </button>
+                )}
+              </div>
+              <p>
+                {teams.get(u.id) ?? "Без команды"} ·{" "}
+                {u.roles.map((r) => userRoles[r as keyof typeof userRoles] ?? r).join(", ") || "Без ролей"}
+              </p>
+            </div>
+          ))}
+      </section>
+    </div>
+  )
+}

@@ -1,14 +1,15 @@
+import { refreshCookie, session, sessionCookie } from "@/api/oidc/server"
+import { redirect } from "next/navigation"
 import Link from "next/link"
 import TournamentTypeSelector from "@/components/Redux/TournamentTypeSelector"
 import ProfilePicture from "@/components/main/Profile"
-import { Button } from "@/components/ui/Buttons"
 import ThemeSwitchingButton from "../Redux/ThemeSwitcher"
-import NotificationsButton from "@/components/notifications/NotificationsButton"
 import { cookies } from "next/headers"
 import { makeTournamentsStoreServer } from "@/api/tournaments/serverStore"
 import { tournamentsApiServer } from "@/api/tournaments/serverApiInterface"
 
 export default async function Header() {
+  const user = await session()
   const initTT = (await cookies()).get("mtiyt_tournamentType")?.value ?? "1"
   const store = makeTournamentsStoreServer()
   const promise = store.dispatch(tournamentsApiServer.endpoints.getAvailableTournamentTypes.initiate({}))
@@ -32,11 +33,24 @@ export default async function Header() {
           </div>
         </div>
         <div className="text-text-main flex flex-row items-center gap-[1vw]">
-          <NotificationsButton />
           <ThemeSwitchingButton className="rounded-full border-2" />
-          <Button className="aspect-square h-16 rounded-full border-2">
-            <ProfilePicture className="" />
-          </Button>
+          {user ? (
+            <form
+              action={async () => {
+                "use server"
+                const jar = await cookies()
+                jar.delete(sessionCookie)
+                jar.delete(refreshCookie)
+                redirect("/tournaments")
+              }}
+            >
+              <button type="submit" className="hover:bg-hover cursor-pointer rounded-xl p-3">
+                Выйти
+              </button>
+            </form>
+          ) : (
+            <ProfilePicture className="size-8" />
+          )}
         </div>
       </header>
     </>

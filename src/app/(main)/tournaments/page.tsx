@@ -1,18 +1,13 @@
-import TournamentsFilters from "@/components/tournaments/TournamentsFilters"
-import TournamentCardsSpinner from "@/components/tournaments/TournamentCardsSpinner"
-import { Suspense } from "react"
-import Loading from "@/app/loading"
-import TournamentsSearchParams from "@/components/tournaments/TournamentsSearchParams"
-import TournamentsStoreProvider from "@/components/Redux/TournamentsReduxProvider"
-import ShareButton from "@/components/problems/ShareButton"
+import { summaries } from "@/api/ypt/server"
+import { card, mergeCards } from "@/api/ypt/adapters"
+import { canCreate, names } from "@/api/ypt/model"
+import { session } from "@/api/oidc/server"
+import Link from "next/link"
 import type { Metadata } from "next"
 import { TOURNAMENT_TYPE_SEARCH_PARAM_NAME } from "@/constants/CookieKeys"
 import { tournamentsApiServer } from "@/api/tournaments/serverApiInterface"
 import { makeTournamentsStoreServer } from "@/api/tournaments/serverStore"
 import { TournamentStateFlagsInterface } from "@/types/TournamentStateType"
-import TournamentsProviderWrapper from "@/api/tournaments/ClientWrapper"
-import { makeProblemsStoreServer } from "@/api/problems/serverStore"
-import { problemsApiServer } from "@/api/problems/serverApiInterface"
 import { cookies } from "next/headers"
 import TournamentListPage from "@/components/tournaments/TournamentListPage"
 
@@ -43,60 +38,6 @@ export async function generateMetadata({
   }
 }
 
-// export default async function TournamentsPage({
-//   searchParams,
-// }: {
-//   searchParams: Promise<{ year: string; tt: string; page: string; state: TournamentState }>
-// }) {
-//   const sp = await searchParams
-
-//   if (!sp.year || !sp.tt || !sp.page) {
-//     return (
-//       <>
-//         <TournamentsStoreProvider>
-//           <TournamentsProviderWrapper>
-//           <Suspense fallback={<></>}>
-//             <TournamentsSearchParams searchParams={sp} />
-//           </Suspense>
-//           <Loading />
-//           </TournamentsProviderWrapper>
-//         </TournamentsStoreProvider>
-//       </>
-//     )
-//   }
-//   const store = makeTournamentsStoreServer()
-//   const promise = store.dispatch(
-//     tournamentsApiServer.endpoints.getTournamentCards.initiate({ tt: Number(sp.tt), year: Number(sp.year) }),
-//   )
-//   const { data: tournamentsCards, error } = await promise
-
-//   const { data: possibleYears } = await store.dispatch(
-//       tournamentsApiServer.endpoints.getAvailableYears.initiate({ tt: Number(sp.tt) }),
-//   )
-//   const { data: possibleStates } = await store.dispatch(
-//       tournamentsApiServer.endpoints.getAvailableStates.initiate({ tt: Number(sp.tt), year: Number(sp.year) }),
-//   )
-
-//   const filteredTournaments = sp.state === "all" ? tournamentsCards : tournamentsCards?.filter(t=>t.tournament_status === sp.state)
-//   // const tournamentsCards = await fetchTournamentsCards(Number(sp.tt) ?? 1, Number(sp.year))
-//   return (
-//     <>
-//       <TournamentsStoreProvider>
-//         <Suspense fallback={<Loading/>}>
-//           <div className="h-[70vh] shrink-0">
-
-//               <TournamentsSearchParams searchParams={sp} />
-//               <TournamentsFilters availableStates={possibleStates ?? []} availableYears={possibleYears ?? []}/>
-
-//             {/*<ShareButton searchParams={sp}/>*/}
-//             {filteredTournaments && <TournamentCardsSpinner tournamentsCards={filteredTournaments} isModerating={false} />}
-//           </div>
-//         </Suspense>
-//       </TournamentsStoreProvider>
-//     </>
-//   )
-// }
-
 export default async function TournamentsPage({
   searchParams,
 }: {
@@ -114,7 +55,7 @@ export default async function TournamentsPage({
   }
   if (!sp.year) {
     isNoRefresh = true
-    sp.year = "2027"
+    sp.year = String(Math.max(2027, new Date().getFullYear()))
   }
   if (!sp.tt) {
     isNoRefresh = true
@@ -124,9 +65,45 @@ export default async function TournamentsPage({
   const promise = store.dispatch(
     tournamentsApiServer.endpoints.getTournamentCards.initiate({ tt: Number(sp.tt), year: Number(sp.year) }),
   )
-  const { data: tournamentsCards } = await promise
-  console.log("cards", tournamentsCards)
+  const [{ data: legacy }, user, lists] = await Promise.all([
+    promise,
+    session(),
+    Promise.all(
+      (Number(sp.tt) === 1 ? (["siberian-ypt", "bobr-trophy-ypt"] as const) : []).map(async (kind) => {
+        try {
+          return { cards: (await summaries(kind)).map((t) => card(kind, t)) }
+        } catch {
+          return { cards: [], error: names[kind] }
+        }
+      }),
+    ),
+  ])
+  const incoming = lists.flatMap((l) => l.cards)
+  const tournamentsCards = mergeCards(legacy ?? [], incoming, Number(sp.year))
   return (
-    <TournamentListPage isOrganizator={false} tournamentsCards={tournamentsCards} sp={sp} isNoRefresh={isNoRefresh} />
+    <>
+      {canCreate(user?.profile) && (
+        <div className="flex justify-end pt-4">
+          <Link className="bg-accent-primary rounded-xl px-5 py-3 font-medium text-white" href="/tournaments/create">
+            Создать турнир
+          </Link>
+        </div>
+      )}
+      {lists.map(
+        (l) =>
+          l.error && (
+            <p key={l.error} role="alert" className="text-accent-warning text-center">
+              Не удалось загрузить турниры «{l.error}»
+            </p>
+          ),
+      )}
+      <TournamentListPage
+        additionalYears={incoming.map((c) => c.year)}
+        isOrganizator={false}
+        tournamentsCards={tournamentsCards}
+        sp={sp}
+        isNoRefresh={isNoRefresh}
+      />
+    </>
   )
 }

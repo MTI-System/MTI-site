@@ -71,7 +71,7 @@ export default function ProblemFilters({
           <ShareButton />
         </div>
       </div>
-      <AddProblem targetTTID={ttid} targetYear={year} />
+      {isModerator && <AddProblem targetTTID={ttid} targetYear={year} />}
       {!isPending && children}
     </>
   )

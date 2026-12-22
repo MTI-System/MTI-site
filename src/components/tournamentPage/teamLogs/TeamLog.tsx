@@ -219,9 +219,9 @@ function TasksList({
       <td className={`border-border ${isFirstRow ? "" : "border-t"} py-1`}>
         {tasks.length > 0 ? (
           tasks.map(
-            (task) =>
+            (task,index) =>
               task && (
-                <div key={task.id} className="flex gap-1 px-2 py-0.25">
+                <div key={`${task.id}-${index}`} className="flex gap-1 px-2 py-0.25">
                   <p>{task.local_number ?? `(${task.global_number})`}.</p>
                   {task.problem_translations.length > 0 && <p>{task.problem_translations[0].problem_name}</p>}
                 </div>

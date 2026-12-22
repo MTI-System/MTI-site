@@ -36,7 +36,7 @@ export default function TournamentCard({
   return (
     <>
       {!isExtended ? (
-        <Link href={`/tournaments/${tournamentCard?.id ?? 0}/${isCreate ? "info/about" : "info/about"}`}>
+        <Link href={(tournamentCard?.path ?? `/tournaments/${tournamentCard?.id ?? 0}`) + "/info/about"}>
           <CardContent
             tournamentCard={tournamentCard}
             isExtended={isExtended}
@@ -154,7 +154,11 @@ function CardContent({
         <div className="relative h-[64%]">
           <img
             className="absolute z-0 h-full w-full object-cover"
-            src={FILES_SERVER + (loadedImages.big ?? tournamentCard?.main_image ?? "bigImagePlaceholder.png")}
+            src={
+              tournamentCard?.path
+                ? tournamentCard.main_image || FILES_SERVER + "bigImagePlaceholder.png"
+                : FILES_SERVER + (loadedImages.big ?? tournamentCard?.main_image ?? "bigImagePlaceholder.png")
+            }
             loading="lazy"
             alt="Картинка турнира"
           />
@@ -191,7 +195,11 @@ function CardContent({
         <div className="z-1 flex h-0 w-full items-center pl-5">
           <div className="bg-bg-alt border-border relative mb-6 aspect-square size-20 overflow-hidden rounded-full border">
             <img
-              src={FILES_SERVER + (loadedImages.small ?? tournamentCard?.tournament_logo ?? "bigImagePlaceholder.png")}
+              src={
+                tournamentCard?.path
+                  ? tournamentCard.tournament_logo || FILES_SERVER + "bigImagePlaceholder.png"
+                  : FILES_SERVER + (loadedImages.small ?? tournamentCard?.tournament_logo ?? "bigImagePlaceholder.png")
+              }
               loading="lazy"
               className="absolute size-full object-cover"
               alt="лого"
@@ -271,7 +279,7 @@ function CardContent({
                           ? "Регистрация открыта"
                           : tournamentCard?.badge.badge_flag === "REGISTRATION_CLOSED"
                             ? "Регистрация закрыта"
-                            : "Неизвестно"}
+                            : tournamentCard?.badge.badge_title || "Неизвестно"}
                 </p>
               </div>
             </div>
@@ -316,8 +324,17 @@ function CardContent({
               <CiClock2 className="text-xl" />
               {!isCreate && (
                 <p className="text-xs">
-                  {formatDate(new Date(tournamentCard?.start_date_timestamp ?? 0))} -{" "}
-                  {formatDate(new Date(tournamentCard?.end_date_timestamp ?? 0))}
+                  {[tournamentCard?.start_date_timestamp, tournamentCard?.end_date_timestamp]
+                    .flatMap((value) =>
+                      value
+                        ? [
+                            tournamentCard?.path
+                              ? new Date(value).toLocaleDateString("ru-RU", { timeZone: "UTC" })
+                              : formatDate(new Date(value)),
+                          ]
+                        : [],
+                    )
+                    .join(" - ") || tournamentCard?.year}
                 </p>
               )}
               {isCreate && (

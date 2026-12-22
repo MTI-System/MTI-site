@@ -1,0 +1,123 @@
+import Link from "next/link"
+import { fightTime, fullName, jurorLabel, problemName, webLink, roles, type Fight, type Group } from "@/api/ypt/model"
+import { FightGrid } from "@/components/tournaments/FightTable"
+import { teamScore } from "@/api/ypt/adapters"
+import { ActionPanels } from "./ActionPanels"
+
+function Room({ fight: f, base, index }: { fight: Fight; base: string; index: number }) {
+  return (
+    <div className="flex flex-col items-center gap-2 p-2 text-center">
+      <Link className="hover:text-accent-primary font-semibold" href={base + "/fights/fight/" + f.id}>
+        Комната {String.fromCharCode(65 + index)}
+      </Link>
+      {f.startTime && <time dateTime={f.startTime}>{fightTime(f.startTime)} (локальное время)</time>}
+      <div className="text-accent-primary flex justify-center gap-4">
+        {webLink(f.meetLink) && (
+          <a target="_blank" rel="noopener noreferrer" href={webLink(f.meetLink)}>
+            Видеовстреча
+          </a>
+        )}
+        {webLink(f.boardLink) && (
+          <a target="_blank" rel="noopener noreferrer" href={webLink(f.boardLink)}>
+            Доска
+          </a>
+        )}
+      </div>
+    </div>
+  )
+}
+export function Schedule({ groups, base, jury = false }: { groups: Group[]; base: string; jury?: boolean }) {
+  return (
+    <div className="text-text-main flex w-full flex-col gap-2.5">
+      {groups
+        .filter((g) => g.fights.length)
+        .map((g) => (
+          <details key={g.id} className="border-border overflow-hidden rounded-xl border">
+            <summary className="hover:bg-hover cursor-pointer p-3 text-center font-medium">{g.title}</summary>
+            <div className="flex flex-col justify-center overflow-auto md:flex-row">
+              {g.fights.map((f, i) => (
+                <div className="border-border flex-1 border" key={f.id}>
+                  <Room fight={f} base={base} index={i} />
+                  {(jury ? f.jury.map(fullName) : f.teams.map((t) => t.title)).map((name, j) => (
+                    <div className="border-border border-t p-2 text-center" key={j}>
+                      {name}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </details>
+        ))}
+      {!groups.some((g) => g.fights.length) && <p className="p-5 text-center">Бои ещё не назначены</p>}
+    </div>
+  )
+}
+export function FightCard({
+  fight: f,
+  base,
+  index,
+  details = false,
+}: {
+  fight: Fight
+  base: string
+  index: number
+  details?: boolean
+}) {
+  return (
+    <div className="bg-bg-alt border-border max-w-full rounded-2xl border px-3 py-4 md:px-7">
+      <Room fight={f} index={index} base={base} />
+      <div className="border-border overflow-x-auto border-b pb-4">
+        {f.fightResults.length ? (
+          <FightGrid teams={f.fightResults.map(teamScore)} />
+        ) : (
+          <p className="text-center">{f.teams.map((t) => t.title).join(" · ") || "Команды ещё не назначены"}</p>
+        )}
+      </div>
+      <h2 className="mt-5 mb-5 text-center text-2xl font-bold uppercase">Жюри</h2>
+      <div className="flex flex-wrap justify-center gap-4">
+        {f.jury.map((p) => (
+          <span key={p.id}>{jurorLabel(p)}</span>
+        ))}
+      </div>
+      {details && !!f.actions.length && (
+        <ActionPanels>
+          {f.actions.map((a) => (
+            <div key={a.id} className="py-5">
+              <h3 className="text-center text-xl font-bold">
+                {a.problem ? problemName(a.problem) : "Задача не выбрана"}
+              </h3>
+              {a.problemCalls.map((call, i) => (
+                <p key={i} className="text-text-alt text-center">
+                  {problemName(call.calledProblem)} · {call.callResult === "ACCEPTED" ? "Принято" : "Отказ"}
+                </p>
+              ))}
+              <div className="mt-5 flex flex-wrap justify-center gap-4">
+                {a.performances.map((p) => (
+                  <div key={p.id} className="border-border flex-1 rounded-2xl border p-5 text-center">
+                    <p className="text-text-alt uppercase">{roles[p.teamRole]}</p>
+                    <h4 className="text-xl font-medium">{p.team?.title}</h4>
+                    {p.alertMessage ? (
+                      <p className="text-accent-warning font-bold wrap-anywhere">{p.alertMessage}</p>
+                    ) : (
+                      <p>{p.player && fullName(p.player)}</p>
+                    )}
+                    {f.jury.map((j) => {
+                      const score = p.scores.find((s) => s.jury.id === j.id)
+                      if (!score) return null
+                      return (
+                        <div className="border-border mt-2 flex justify-between gap-5 border-t pt-2" key={j.id}>
+                          <span>{jurorLabel(j)}</span>
+                          <b>{score.score}</b>
+                        </div>
+                      )
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </ActionPanels>
+      )}
+    </div>
+  )
+}

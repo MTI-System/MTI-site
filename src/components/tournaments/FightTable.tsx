@@ -49,7 +49,29 @@ export async function FightTable({
     tournamentsApiServer.endpoints.getTournamentCard.initiate({ id: tournamentId }),
   )
   const isYNT = tournament?.tournament_type === 2
-
+  return (
+    <FightGrid
+      teams={teams}
+      isYNT={isYNT}
+      isOpening={isOpening}
+      problems={problems}
+      problemsTournamentData={problemsTournamentData ?? undefined}
+    />
+  )
+}
+export function FightGrid({
+  teams,
+  isYNT = false,
+  isOpening = false,
+  problems = [],
+  problemsTournamentData,
+}: {
+  teams: (Parameters<typeof FightTable>[0]["teams"][number] & { problemNumber?: number })[]
+  isYNT?: boolean
+  isOpening?: boolean
+  problems?: (import("@/types/problemAPI").ProblemInterface | null | undefined)[]
+  problemsTournamentData?: import("@/types/problemAPI").ProblemInterface[]
+}) {
   return (
     <>
       {!isOpening && (
@@ -134,18 +156,19 @@ export async function FightTable({
                 )}
 
                 <td className="text-md px-4 py-3 text-center font-medium sm:text-sm lg:text-lg">
-                  {problems[index] ? (
-                    <Link
-                      className="hover:bg-hover block h-full w-full cursor-pointer px-4 py-3 transition-colors"
-                      href={`/${problems[index] ? "problems/" + problems[index].id : "problems/"}`}
-                    >
-                      {problems[index]?.local_number ??
-                        problemsTournamentData?.find((p) => p.id === problems[index]?.id)?.local_number ??
-                        `(${problems[index]?.global_number})`}
-                    </Link>
-                  ) : (
-                    "-"
-                  )}
+                  {item.problemNumber ??
+                    (problems[index] ? (
+                      <Link
+                        className="hover:bg-hover block h-full w-full cursor-pointer px-4 py-3 transition-colors"
+                        href={`/${problems[index] ? "problems/" + problems[index].id : "problems/"}`}
+                      >
+                        {problems[index]?.local_number ??
+                          problemsTournamentData?.find((p) => p.id === problems[index]?.id)?.local_number ??
+                          `(${problems[index]?.global_number})`}
+                      </Link>
+                    ) : (
+                      "-"
+                    ))}
                 </td>
 
                 <td className="text-md px-4 py-3 text-center font-medium sm:text-sm lg:text-lg">
