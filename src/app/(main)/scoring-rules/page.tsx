@@ -1,7 +1,7 @@
 export default function ScoringRulesPage() {
   return (
     <div className="text-text-main pt-5 whitespace-pre-line">
-      <div className="bg-bg-alt flex h-fit w-full flex-col gap-5 rounded-2xl p-5">
+      <div className="bg-bg-alt flex h-fit w-full flex-col gap-5 sm:gap-8 rounded-2xl p-5">
         <div className="flex flex-col gap-3">
           <h2 className="text-3xl font-bold">Что и кто гарантирует корректность подсчёта</h2>
 
@@ -84,7 +84,7 @@ export default function ScoringRulesPage() {
         </div>
 
         <div className="flex flex-col gap-3">
-          <h2 className="text-3xl font-bold border-t-border border-t-3 pt-3">Возможности расчёта без автоматизированной системы</h2>
+          <h2 className="text-3xl font-bold border-t-border border-t-3 pt-3 sm:pt-5">Возможности расчёта без автоматизированной системы</h2>
 
           <p>
             Команды и руководители часто проводят независимые расчёты во время боёв, в которых они участвуют, по мере
@@ -100,7 +100,7 @@ export default function ScoringRulesPage() {
         </div>
 
         <div className="flex flex-col gap-3">
-          <h2 className="text-3xl font-bold border-t-border border-t-3 pt-3">Правила округления</h2>
+          <h2 className="text-3xl font-bold border-t-border border-t-3 pt-3 sm:pt-5">Правила округления</h2>
 
           <p>
             Один из важных моментов, в которых способ расчёта может давать ошибку — округление десятичных дробей на
@@ -110,7 +110,7 @@ export default function ScoringRulesPage() {
             правила округления на избранных турнирах (на основе регламентов этих турниров).
           </p>
 
-          <div className="flex flex-col gap-2 bg-bg-alt border-border rounded-2xl border px-7 py-4">
+          <div className="flex flex-col gap-2 bg-bg-alt border-border rounded-2xl border sm:px-7 px-4 py-4 py-4">
             <h3 className="text-2xl font-bold">Всероссийский ТЮЕ, IYNT</h3>
 
             <ul className="flex list-disc flex-col gap-2 pl-8">
@@ -130,7 +130,7 @@ export default function ScoringRulesPage() {
             </ul>
           </div>
 
-          <div className="flex flex-col gap-2 bg-bg-alt border-border rounded-2xl border px-7 py-4">
+          <div className="flex flex-col gap-2 bg-bg-alt border-border rounded-2xl border sm:px-7 px-4 py-4">
             <h3 className="text-2xl font-bold">Открытый Всероссийский ТЮФ, Кубок Бобра, Тульский региональный ТЮФ</h3>
 
             <ul className="flex list-disc flex-col gap-2 pl-8">
@@ -148,7 +148,7 @@ export default function ScoringRulesPage() {
             </ul>
           </div>
 
-          <div className="flex flex-col gap-2 bg-bg-alt border-border rounded-2xl border px-7 py-4">
+          <div className="flex flex-col gap-2 bg-bg-alt border-border rounded-2xl border sm:px-7 px-4 py-4">
             <h3 className="text-2xl font-bold">Сибирский ТЮФ</h3>
 
             <ul className="flex list-disc flex-col gap-2 pl-8">
