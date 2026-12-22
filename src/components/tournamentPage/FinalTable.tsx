@@ -25,7 +25,7 @@ export default async function FinalTable({ fightId, tournamentId }: { fightId: n
   if (data.teams && data.teams.length === 0) return <></>
   return (
     <>
-      <h2 className="text-text-main w-full pb-3 text-center text-2xl font-bold">Таблица финала</h2>
+      <h2 className="text-text-main w-full pb-3 pt-3 text-center text-2xl font-bold">Таблица финала</h2>
       {data.teams && data.teams.length > 0 ? (
         <div className="border-border mx-8 my-4 flex shrink-0 items-start justify-start overflow-x-auto rounded-2xl border">
           <table className="0 w-full overflow-hidden">
