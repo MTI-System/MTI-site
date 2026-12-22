@@ -3,7 +3,7 @@ export default function ScoringRulesPage() {
     <div className="text-text-main pt-5 whitespace-pre-line">
       <div className="bg-bg-alt flex h-fit w-full flex-col gap-5 rounded-2xl p-5">
         <div className="flex flex-col gap-3">
-          <h4 className="text-3xl font-bold">Что и кто гарантирует корректность подсчёта</h4>
+          <h2 className="text-3xl font-bold">Что и кто гарантирует корректность подсчёта</h2>
 
           <p>
             Достоверность результатов турнира — крайне чувствительная тема, и каждый год происходят нежелательные случаи
@@ -16,7 +16,7 @@ export default function ScoringRulesPage() {
             подвержены человеческому фактору в МТИ:
           </p>
 
-          <ol className="flex flex-col gap-4">
+          <ol className="flex flex-col gap-3">
             <li className="bg-bg-alt border-border rounded-2xl border px-7 py-4">
               <div className="flex flex-col gap-2">
                 <p>
@@ -84,7 +84,7 @@ export default function ScoringRulesPage() {
         </div>
 
         <div className="flex flex-col gap-3">
-          <h4 className="text-3xl font-bold border-t-border border-t-3 pt-3">Возможности расчёта без автоматизированной системы</h4>
+          <h2 className="text-3xl font-bold border-t-border border-t-3 pt-3">Возможности расчёта без автоматизированной системы</h2>
 
           <p>
             Команды и руководители часто проводят независимые расчёты во время боёв, в которых они участвуют, по мере
@@ -100,7 +100,7 @@ export default function ScoringRulesPage() {
         </div>
 
         <div className="flex flex-col gap-3">
-          <h4 className="text-3xl font-bold border-t-border border-t-3 pt-3">Правила округления</h4>
+          <h2 className="text-3xl font-bold border-t-border border-t-3 pt-3">Правила округления</h2>
 
           <p>
             Один из важных моментов, в которых способ расчёта может давать ошибку — округление десятичных дробей на
@@ -160,8 +160,7 @@ export default function ScoringRulesPage() {
                 доклада, оппонирования и рецензирования без округления
               </li>
               <li>
-                Для вычисления суммы баллов за все выступления SSP баллы команды за каждый бой SP суммируются без нового
-                округления без округления
+                Для вычисления суммы баллов за все выступления SSP баллы команды за каждый бой SP суммируются без округления
               </li>
             </ul>
           </div>
