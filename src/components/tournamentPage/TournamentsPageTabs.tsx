@@ -21,9 +21,11 @@ interface LinkInterface {
 export default function TournamentsPageTabs({
   tournamentCard,
   isAdmin,
+  hasFourthRound = false,
 }: {
   tournamentCard: TournamentCardInterface
   isAdmin: boolean
+  hasFourthRound?: boolean
 }) {
   const base = tournamentCard.path ?? `/tournaments/${tournamentCard.id}`
   const router = useRouter()
@@ -79,22 +81,20 @@ export default function TournamentsPageTabs({
     },
   ]
 
+  const fightsLocked =
+    tournamentCard.badge.badge_flag === "FUTURED" ||
+    tournamentCard.badge.badge_flag === "REGISTRATION" ||
+    tournamentCard.badge.badge_flag === "REGISTRATION_CLOSED"
   const fightsLinksPrev: LinkInterface[] = [
     {
       href: `${base}/fights`,
       title: `Расписание`,
-      isLocked:
-        tournamentCard.badge.badge_flag === "FUTURED" ||
-        tournamentCard.badge.badge_flag === "REGISTRATION" ||
-        tournamentCard.badge.badge_flag === "REGISTRATION_CLOSED",
+      isLocked: fightsLocked,
     },
     ...tournamentCard.fight_containers_cards.map((container) => ({
       href: `${base}/fights/${container.id}`,
       title: container.title,
-      isLocked:
-        tournamentCard.badge.badge_flag === "FUTURED" ||
-        tournamentCard.badge.badge_flag === "REGISTRATION" ||
-        tournamentCard.badge.badge_flag === "REGISTRATION_CLOSED",
+      isLocked: fightsLocked,
     })),
   ]
 
@@ -104,11 +104,11 @@ export default function TournamentsPageTabs({
     ...(finalIndex < 0 ? [] : [fightsLinksPrev[finalIndex]]),
   ]
 
-  if (!tournamentCard.path && tournamentCard.id === 10)
+  if (hasFourthRound || (!tournamentCard.path && tournamentCard.id === 10))
     fightsLinks.push({
       href: `${base}/fights/selectedtasks/`,
       title: `Задачи на 4-й бой`,
-      isLocked: false,
+      isLocked: hasFourthRound && fightsLocked,
     })
 
   if (!tournamentCard.path && tournamentCard.id === 8)

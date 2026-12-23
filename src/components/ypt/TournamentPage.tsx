@@ -1,13 +1,13 @@
 import { notFound, redirect } from "next/navigation"
 import { session } from "@/api/oidc/server"
 import { tournament } from "@/api/ypt/server"
-import { basePath, owns, problemName, type Kind, type Tournament } from "@/api/ypt/model"
+import { basePath, owns, problemName, type Group, type Kind, type Tournament } from "@/api/ypt/model"
 import { aboutBlocks, card, logs, problemCard, qualification, teamScore } from "@/api/ypt/adapters"
 import TournamentCard from "@/components/tournaments/TournamentCard"
 import TournamentsPageTabs from "@/components/tournamentPage/TournamentsPageTabs"
 import TeamInTournamentPage from "@/components/tournaments/TeamInTournamentPage"
 import TeamLogsList from "@/components/tournamentPage/teamLogs/TeamList"
-import ProblemCard from "@/components/problems/ProblemCard"
+import ProblemCard, { ProblemCardContent } from "@/components/problems/ProblemCard"
 import { FinalGrid } from "@/components/tournamentPage/FinalTable"
 import { ResultsGrid } from "@/components/tournamentPage/ResutsTable"
 import { FightNavigation } from "@/components/tournamentPage/FightsPage/FightNavigation"
@@ -29,17 +29,18 @@ export async function TournamentPage({ kind, route: { id, path = [] } }: { kind:
     return <Admin kind={kind} tournament={t} />
   }
   const data = card(kind, t)
+  const fourthRound = t.fightGroups.find((group) => group.title === "4-й отборочный бой")
   return (
     <>
       <div className="pt-5">
         <TournamentCard tournamentCard={data} isExtended isCreate={false} />
       </div>
-      <TournamentsPageTabs tournamentCard={data} isAdmin={owner} />
-      <div className="bg-bg-alt text-text-main h-fit w-full rounded-2xl p-1">{content(t, base, tab)}</div>
+      <TournamentsPageTabs tournamentCard={data} isAdmin={owner} hasFourthRound={!!fourthRound} />
+      <div className="bg-bg-alt text-text-main h-fit w-full rounded-2xl p-1">{content(t, base, tab, fourthRound)}</div>
     </>
   )
 }
-function content(t: Tournament, base: string, tab: string) {
+function content(t: Tournament, base: string, tab: string, fourthRound?: Group) {
   const heading = "mt-3 mb-5 w-full text-center text-2xl font-bold"
   if (tab === "info/about") return <TournamentAbout blocks={aboutBlocks(t.informationText?.trim() || t.description)} />
   if (tab === "info/problems")
@@ -103,6 +104,31 @@ function content(t: Tournament, base: string, tab: string) {
         isYNT={false}
       />
     )
+  if (tab === "fights/selectedtasks" && fourthRound) {
+    const assignments = fourthRound.fights.flatMap((fight) => fight.fightResults)
+    return (
+      <>
+        <h1 className={heading}>Задачи на 4-й бой</h1>
+        <div className="flex flex-col gap-4">
+          {assignments.map(({ team, reportedProblem }) => (
+            <section key={team.id} className="border-border grid rounded-2xl border md:grid-cols-[30%_1fr]">
+              <h2 className="border-border flex items-center justify-center border-b p-4 text-center text-xl font-medium wrap-anywhere md:border-r md:border-b-0">
+                {team.title}
+              </h2>
+              <div className="min-w-0 p-4 wrap-anywhere">
+                {reportedProblem ? (
+                  <ProblemCardContent standalone problem={problemCard(reportedProblem)} isEditable={false} />
+                ) : (
+                  <p>Задача пока не выбрана</p>
+                )}
+              </div>
+            </section>
+          ))}
+          {!assignments.length && <p className="p-5 text-center">Команды на 4-й бой ещё не назначены</p>}
+        </div>
+      </>
+    )
+  }
   if (tab === "fights")
     return (
       <FightNavigation

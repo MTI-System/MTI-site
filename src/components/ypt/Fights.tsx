@@ -4,11 +4,38 @@ import { FightGrid } from "@/components/tournaments/FightTable"
 import { teamScore } from "@/api/ypt/adapters"
 import { ActionPanels } from "./ActionPanels"
 
+function roomName(index: number) {
+  return "Комната " + String.fromCharCode(65 + index)
+}
+
+function ScheduleStart({ fights }: { fights: Fight[] }) {
+  const start = fights[0]?.startTime
+  const common = start && fights.every((f) => f.startTime === start)
+  if (!fights.some((f) => f.startTime)) return null
+
+  return (
+    <span className="text-text-alt mt-1 flex flex-wrap justify-center gap-x-4 text-sm font-normal">
+      {common ? (
+        <time dateTime={start}>Начало · {fightTime(start)}</time>
+      ) : (
+        fights.map((f, index) =>
+          f.startTime ? (
+            <time key={f.id} dateTime={f.startTime}>
+              {roomName(index)} · {fightTime(f.startTime)}
+            </time>
+          ) : null,
+        )
+      )}
+      <span>(локальное время)</span>
+    </span>
+  )
+}
+
 function Room({ fight: f, base, index }: { fight: Fight; base: string; index: number }) {
   return (
     <div className="flex flex-col items-center gap-2 p-2 text-center">
       <Link className="hover:text-accent-primary font-semibold" href={base + "/fights/fight/" + f.id}>
-        Комната {String.fromCharCode(65 + index)}
+        {roomName(index)}
       </Link>
       {f.startTime && <time dateTime={f.startTime}>{fightTime(f.startTime)} (локальное время)</time>}
       <div className="text-accent-primary flex justify-center gap-4">
@@ -33,7 +60,10 @@ export function Schedule({ groups, base, jury = false }: { groups: Group[]; base
         .filter((g) => g.fights.length)
         .map((g) => (
           <details key={g.id} className="border-border overflow-hidden rounded-xl border">
-            <summary className="hover:bg-hover cursor-pointer p-3 text-center font-medium">{g.title}</summary>
+            <summary className="hover:bg-hover cursor-pointer p-3 text-center font-medium">
+              {g.title}
+              <ScheduleStart fights={g.fights} />
+            </summary>
             <div className="flex flex-col justify-center overflow-auto md:flex-row">
               {g.fights.map((f, i) => (
                 <div className="border-border flex-1 border" key={f.id}>
