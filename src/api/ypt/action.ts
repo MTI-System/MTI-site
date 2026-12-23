@@ -46,11 +46,6 @@ export async function save(kind: Kind, id: string, op: Operation, variables: Rec
       ...(op === "create" || teamOperation ? {} : { tournamentID: id }),
     })
     if (!result) return { error: "Не удалось сохранить изменения" }
-    if (["updateTeam", "init", "initFinal", "numbers", "draw", "jury", "scores", "alertMessage"].includes(op)) {
-      // The write already succeeded. Fall back to a page refresh if the follow-up read fails.
-      const updated = await tournament(kind, id).catch(() => undefined)
-      return { id, updated }
-    }
     return { id: typeof result === "object" && "id" in result ? result.id : id }
   } catch (error) {
     return { error: error instanceof GraphError ? error.message : "Не удалось связаться с сервером турниров" }

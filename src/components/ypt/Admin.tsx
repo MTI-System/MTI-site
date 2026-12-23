@@ -1,5 +1,5 @@
 "use client"
-import { useState, useTransition } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { save } from "@/api/ypt/action"
@@ -19,44 +19,77 @@ import {
 import { Draw, FightEditor, FinalFight } from "./FightEditor"
 import s from "./admin.module.css"
 
+type Notice = { message: string; error?: boolean }
+
 function useSave(kind: Kind, source?: Tournament) {
   const [snapshot, setSnapshot] = useState<{ source: Tournament; updated: Tournament }>()
   const router = useRouter()
-  const [pending, start] = useTransition()
-  const [notice, setNotice] = useState<{ error?: string; message?: string }>({})
-  const submit: Submit = (op, variables, confirmText, reset) => {
-    if (pending || (confirmText && !window.confirm(confirmText))) return
-    setNotice({})
-    start(async () => {
-      try {
-        const result = await save(kind, source?.id ?? "", op, variables)
-        if (result.error || !result.id) {
-          setNotice({ error: result.error || "Изменения не сохранены" })
-          return
-        }
-        if (op === "create") {
-          router.replace(basePath(kind, result.id) + "/admin")
-          return
-        }
-        if (op === "remove") {
-          router.replace("/tournaments?tt=1")
-          return
-        }
-        reset?.reset()
-        setNotice({ message: "Сохранено" })
-        if (source && result.updated) setSnapshot({ source, updated: result.updated })
-        else router.refresh()
-      } catch {
-        setNotice({ error: "Не удалось сохранить изменения. Проверьте соединение." })
+  const [write, setWrite] = useState<Notice>()
+  const [read, setRead] = useState<Notice>()
+  const pending = !!write && !write.error
+  const notice = write ?? read
+  const refresh = useRef<AbortController | null>(null)
+  useEffect(() => () => refresh.current?.abort(), [kind, source])
+
+  async function refreshTournament(current: Tournament) {
+    refresh.current?.abort()
+    const controller = new AbortController()
+    refresh.current = controller
+    setRead({ message: "Сохранено. Обновляем данные…" })
+    try {
+      const response = await fetch(`/api/ypt/${kind}/${current.id}`, {
+        signal: controller.signal,
+        cache: "no-store",
+        redirect: "error",
+      })
+      if (!response.ok) throw new Error()
+      const updated: Tournament = await response.json()
+      if (controller.signal.aborted) return
+      setSnapshot({ source: current, updated })
+      setRead((previous) => previous && { message: "Сохранено" })
+    } catch {
+      if (!controller.signal.aborted) {
+        setRead({ error: true, message: "Сохранено, но данные не обновились. Обновите страницу." })
       }
-    })
+    }
   }
-  const feedback = (pending || notice.error || notice.message) && (
+
+  const submit: Submit = async (op, variables, confirmText, reset) => {
+    if (pending || (confirmText && !window.confirm(confirmText))) return
+    setWrite({ message: "Сохраняем…" })
+    let result
+    try {
+      result = await save(kind, source?.id ?? "", op, variables)
+    } catch {
+      setWrite({ error: true, message: "Не удалось сохранить изменения. Проверьте соединение." })
+      return
+    }
+    if (result.error || !result.id) {
+      setWrite({ error: true, message: result.error || "Изменения не сохранены" })
+      return
+    }
+    if (op === "create" || op === "remove") {
+      setWrite({ message: "Сохранено" })
+      router.replace(op === "create" ? basePath(kind, result.id) + "/admin" : "/tournaments?tt=1")
+      return
+    }
+    reset?.reset()
+    setWrite(undefined)
+    if (source) void refreshTournament(source)
+  }
+  const feedback = notice && (
     <div className={s.message} role={notice.error ? "alert" : "status"}>
       <div className={s.between}>
-        {pending ? "Сохраняем…" : notice.error || notice.message}
+        {notice.message}
         {!pending && (
-          <button type="button" aria-label="Закрыть" onClick={() => setNotice({})}>
+          <button
+            type="button"
+            aria-label="Закрыть"
+            onClick={() => {
+              setWrite(undefined)
+              setRead(undefined)
+            }}
+          >
             ×
           </button>
         )}
