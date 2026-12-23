@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation"
-import { issuer } from "@/api/oidc/server"
+import { authorizationServer } from "@/api/oidc/server"
 export default function Register() {
-  redirect(new URL("/register", issuer).href)
+  redirect(new URL("/register", authorizationServer).href)
 }

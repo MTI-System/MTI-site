@@ -66,19 +66,23 @@ export function FightCard({
   return (
     <div className="bg-bg-alt border-border max-w-full rounded-2xl border px-3 py-4 md:px-7">
       <Room fight={f} index={index} base={base} />
-      <div className="border-border overflow-x-auto border-b pb-4">
+      <div className="overflow-x-auto">
         {f.fightResults.length ? (
           <FightGrid teams={f.fightResults.map(teamScore)} />
         ) : (
           <p className="text-center">{f.teams.map((t) => t.title).join(" · ") || "Команды ещё не назначены"}</p>
         )}
       </div>
-      <h2 className="mt-5 mb-5 text-center text-2xl font-bold uppercase">Жюри</h2>
-      <div className="flex flex-wrap justify-center gap-4">
-        {f.jury.map((p) => (
-          <span key={p.id}>{jurorLabel(p)}</span>
-        ))}
-      </div>
+      {details && (
+        <div className="border-border mt-4 border-t pt-5">
+          <h2 className="mb-5 text-center text-2xl font-bold uppercase">Жюри</h2>
+          <div className="flex flex-wrap justify-center gap-4">
+            {f.jury.map((p) => (
+              <span key={p.id}>{jurorLabel(p)}</span>
+            ))}
+          </div>
+        </div>
+      )}
       {details && !!f.actions.length && (
         <ActionPanels>
           {f.actions.map((a) => (

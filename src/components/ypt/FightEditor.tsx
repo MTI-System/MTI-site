@@ -405,6 +405,7 @@ function TeamAlert({ fight, team, saved, submit }: { fight: Fight; team: TeamRef
 
 export function FightEditor(props: EditorProps) {
   const { t, kind, submit } = props
+  const minScore = kind === "bobr-trophy-ypt" ? 0 : 1
   const [fightID, chooseFight] = useState("")
   const fights = t.fightGroups.flatMap((g) => g.fights)
   const f = fights.find((f) => f.id === fightID) ?? fights[0]
@@ -535,9 +536,9 @@ export function FightEditor(props: EditorProps) {
                                   name={j.id}
                                   type="number"
                                   required
-                                  min={1}
+                                  min={minScore}
                                   max={10}
-                                  placeholder="1–10"
+                                  placeholder={`${minScore}–10`}
                                   defaultValue={p.scores.find((score) => score.jury.id === j.id)?.score}
                                 />
                               </label>

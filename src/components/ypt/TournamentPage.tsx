@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation"
 import { session } from "@/api/oidc/server"
 import { tournament } from "@/api/ypt/server"
 import { basePath, owns, problemName, type Kind, type Tournament } from "@/api/ypt/model"
-import { card, logs, problemCard, qualification, teamScore } from "@/api/ypt/adapters"
+import { aboutBlocks, card, logs, problemCard, qualification, teamScore } from "@/api/ypt/adapters"
 import TournamentCard from "@/components/tournaments/TournamentCard"
 import TournamentsPageTabs from "@/components/tournamentPage/TournamentsPageTabs"
 import TeamInTournamentPage from "@/components/tournaments/TeamInTournamentPage"
@@ -13,6 +13,7 @@ import { ResultsGrid } from "@/components/tournamentPage/ResutsTable"
 import { FightNavigation } from "@/components/tournamentPage/FightsPage/FightNavigation"
 import { FightCard, Schedule } from "./Fights"
 import { Admin } from "./Admin"
+import { TournamentAbout } from "./TournamentAbout"
 
 export type Route = { id: string; path?: string[] }
 export async function TournamentPage({ kind, route: { id, path = [] } }: { kind: Kind; route: Route }) {
@@ -40,8 +41,7 @@ export async function TournamentPage({ kind, route: { id, path = [] } }: { kind:
 }
 function content(t: Tournament, base: string, tab: string) {
   const heading = "mt-3 mb-5 w-full text-center text-2xl font-bold"
-  if (tab === "info/about")
-    return <div className="px-4 py-4 whitespace-pre-wrap">{t.informationText || t.description}</div>
+  if (tab === "info/about") return <TournamentAbout blocks={aboutBlocks(t.informationText?.trim() || t.description)} />
   if (tab === "info/problems")
     return (
       <>

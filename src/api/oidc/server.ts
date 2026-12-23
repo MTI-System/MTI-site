@@ -5,7 +5,8 @@ import type { NextResponse } from "next/server"
 import { cache } from "react"
 import { z } from "zod"
 
-export const issuer = new URL(process.env.AUTHORIZATION_SERVER_ISSUER ?? "http://localhost:9000")
+export const authorizationServer = new URL(process.env.AUTHORIZATION_SERVER_ISSUER ?? "http://localhost:9000")
+const userInfoUrl = new URL("/userinfo", authorizationServer)
 export const callback = new URL(
   process.env.AUTHORIZATION_SERVER_REDIRECT_URI ?? "http://localhost:3000/api/auth/callback",
 )
@@ -27,16 +28,48 @@ export function setTokens(response: NextResponse, tokens: oidc.TokenEndpointResp
   if (tokens.refresh_token) response.cookies.set(refreshCookie, tokens.refresh_token, cookieOptions)
 }
 
-export function configuration() {
+export async function configuration() {
+  const clientId = process.env.AUTHORIZATION_SERVER_CLIENT_ID ?? "backend-client"
   const secret = process.env.AUTHORIZATION_SERVER_CLIENT_SECRET
-  return oidc.discovery(
-    issuer,
-    process.env.AUTHORIZATION_SERVER_CLIENT_ID ?? "backend-client",
+  const auth = oidc.ClientSecretBasic(secret)
+
+  const local = authorizationServer.hostname === "localhost" || authorizationServer.hostname === "127.0.0.1"
+  const development = process.env.NODE_ENV === "development"
+  const allowHttp = authorizationServer.protocol === "http:" && (local || development)
+  const allowDockerIssuer = development || authorizationServer.href === "https://sso.mtiyt.ru/"
+  const discoveryUrl = allowDockerIssuer
+    ? new URL(".well-known/openid-configuration", authorizationServer)
+    : authorizationServer
+  const discovered = await oidc.discovery(discoveryUrl, clientId, secret, auth, {
+    execute: allowHttp ? [oidc.allowInsecureRequests] : [],
+  })
+
+  // Direct discovery URLs require us to check the issuer explicitly.
+  const { issuer } = discovered.serverMetadata()
+  if (new URL(issuer).href === authorizationServer.href) {
+    if (allowHttp && !local) oidc.enableNonRepudiationChecks(discovered)
+    return discovered
+  }
+  if (!allowDockerIssuer || issuer !== "http://authorization:8080") throw new Error("Unexpected OIDC issuer")
+
+  // Keep the signed issuer, but reach the container through the configured host and port.
+  const config = new oidc.Configuration(
+    {
+      issuer,
+      authorization_endpoint: new URL("/oauth2/authorize", authorizationServer).href,
+      token_endpoint: new URL("/oauth2/token", authorizationServer).href,
+      jwks_uri: new URL("/oauth2/jwks", authorizationServer).href,
+      userinfo_endpoint: userInfoUrl.href,
+    },
+    clientId,
     secret,
-    oidc.ClientSecretBasic(secret),
-    { execute: issuer.hostname === "localhost" || issuer.hostname === "127.0.0.1" ? [oidc.allowInsecureRequests] : [] },
+    auth,
   )
+  if (allowHttp) oidc.allowInsecureRequests(config)
+  oidc.enableNonRepudiationChecks(config)
+  return config
 }
+
 const profile = z.object({
   sub: z.string(),
   globalPermissions: z.array(z.string()),
@@ -47,7 +80,7 @@ const profile = z.object({
 export const session = cache(async () => {
   const token = (await cookies()).get(sessionCookie)?.value
   if (!token) return null
-  const response = await fetch(new URL("/userinfo", issuer), {
+  const response = await fetch(userInfoUrl, {
     headers: { Authorization: "Bearer " + token },
     cache: "no-store",
     redirect: "error",

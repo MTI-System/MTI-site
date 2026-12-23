@@ -11,6 +11,51 @@ import {
   type Tournament,
 } from "./model"
 
+export type AboutBlock = { title: string; text: string } | { title: string; href: string; host: string }
+
+// The old tournament page received one material per section or standalone link.
+export function aboutBlocks(text: string): AboutBlock[] {
+  const blocks: AboutBlock[] = []
+  let title = ""
+  let lines: string[] = []
+
+  function flushText() {
+    const body = lines.join("\n").trim()
+    if (title || body) blocks.push({ title, text: body })
+    title = ""
+    lines = []
+  }
+
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim()
+    const heading = /^##(?!#)(.+)$/.exec(trimmed)
+    if (heading) {
+      flushText()
+      title = heading[1].trim()
+      continue
+    }
+    const link = /^\[([^\]]+)\]\((https?:\/\/\S+)\)$/i.exec(trimmed)
+    if (link && URL.canParse(link[2])) {
+      flushText()
+      const [, label, href] = link
+      blocks.push({ title: label, href, host: new URL(href).host })
+      continue
+    }
+    lines.push(line)
+  }
+  flushText()
+  return blocks
+}
+
+function cardDescription(description: string) {
+  const blocks = aboutBlocks(description)
+  if (!blocks.some((block) => block.title)) return description
+  for (const block of blocks) {
+    if ("text" in block && block.text) return block.text.split(/\n[ \t]*\n/, 1)[0]
+  }
+  return blocks[0].title
+}
+
 export function card(kind: Kind, t: Summary | Tournament): TournamentCardInterface {
   const flag =
     t.tournamentStatus === "PLANNED" ? "FUTURED" : t.tournamentStatus === "ONGOING" ? "PROCESSING" : t.tournamentStatus
@@ -18,7 +63,7 @@ export function card(kind: Kind, t: Summary | Tournament): TournamentCardInterfa
     id: Number(t.id),
     path: basePath(kind, t.id),
     title: t.title,
-    description: t.description,
+    description: cardDescription(t.description),
     year: t.year,
     tournament_type: 1,
     main_image: webLink(t.bannerImageUrl) ?? "",
