@@ -3,6 +3,7 @@ import type { ProblemInterface } from "@/types/problemAPI"
 import {
   basePath,
   statuses,
+  teamPlayers,
   webLink,
   type Kind,
   type Problem,
@@ -96,7 +97,7 @@ export function problemCard(p: Problem): ProblemInterface {
 export function logs(t: Tournament): TeamLogsInterface {
   return {
     teams: t.teams.map((team) => {
-      const players = team.members.filter((p) => p.roles.includes("PLAYER") || p.roles.includes("REPLACEMENT"))
+      const players = teamPlayers(team)
       const log: TeamLogsInterface["teams"][number] = {
         team: { id: Number(team.id), name: team.title, players: players.map((p) => ({ ...p, id: Number(p.id) })) },
         reported: [],

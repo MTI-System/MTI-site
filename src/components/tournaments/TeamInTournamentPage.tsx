@@ -3,7 +3,7 @@ import UsersProviderWrapper from "@/api/users/ClientWrapper"
 import { TeamInTournamentInterface } from "@/types/TournamentsAPI"
 import { Avatar } from "@base-ui-components/react"
 
-import { fullName, type Participant } from "@/api/ypt/model"
+import { fullName, memberRoles, type Team } from "@/api/ypt/model"
 import { UserAvatarWithTitleByID } from "@/components/ui/Avatars"
 
 export default function TeamInTournamentPage({
@@ -11,7 +11,7 @@ export default function TeamInTournamentPage({
   members,
 }: {
   mainData: TeamInTournamentInterface
-  members?: Participant[]
+  members?: Team["members"]
 }) {
   return (
     <div className=" ">
@@ -24,13 +24,21 @@ export default function TeamInTournamentPage({
       <UsersProviderWrapper>
         <div className="flex flex-wrap items-center justify-center gap-4 p-6">
           {members ? (
-            members.map((p) => (
-              <div key={p.id} className="text-text-main flex flex-col items-center gap-5 p-4 text-xl">
+            members.map(({ user: p, role }) => (
+              <div
+                key={p.id}
+                className="text-text-main flex flex-col items-center gap-5 p-4 text-center text-xl wrap-anywhere"
+              >
                 <span className="bg-hover flex size-28 items-center justify-center rounded-full">
                   {p.secondName[0]}
                   {p.firstName[0]}
                 </span>
-                {fullName(p)}
+                <div>
+                  {fullName(p)}
+                  <span className="bg-accent-primary-alt text-accent-primary mx-auto mt-2 block w-fit rounded-full px-3 py-1 text-sm font-medium dark:text-indigo-200">
+                    {memberRoles[role]}
+                  </span>
+                </div>
               </div>
             ))
           ) : (
@@ -64,7 +72,7 @@ function CommandCell({ mainData }: { mainData: TeamInTournamentInterface }) {
 function CommandMainAvatar({ CommandName }: { CommandName: string }) {
   return (
     <div style={{ display: "flex", gap: 20 }}>
-      <Avatar.Root className="bg-hover text-text-main mx-20 mb-2 flex size-40 flex-col items-center justify-center overflow-hidden rounded-full align-middle text-base font-medium uppercase select-none sm:size-40">
+      <Avatar.Root className="bg-hover text-text-main mb-2 flex size-40 flex-col items-center justify-center overflow-hidden rounded-full align-middle text-base font-medium uppercase select-none sm:mx-20 sm:size-40">
         <Avatar.Image className="size-full object-cover" />
         <Avatar.Fallback className="flex size-full items-center justify-center text-3xl">
           {CommandName[0]}

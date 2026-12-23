@@ -1,8 +1,19 @@
 import Link from "next/link"
-import { fightTime, fullName, jurorLabel, problemName, webLink, roles, type Fight, type Group } from "@/api/ypt/model"
+import {
+  canScore,
+  fightTime,
+  fullName,
+  jurorLabel,
+  problemName,
+  webLink,
+  roles,
+  type Fight,
+  type Group,
+} from "@/api/ypt/model"
 import { FightGrid } from "@/components/tournaments/FightTable"
 import { teamScore } from "@/api/ypt/adapters"
 import { ActionPanels } from "./ActionPanels"
+import { JuryRoster } from "./JuryRoster"
 
 function roomName(index: number) {
   return "Комната " + String.fromCharCode(65 + index)
@@ -64,15 +75,27 @@ export function Schedule({ groups, base, jury = false }: { groups: Group[]; base
               {g.title}
               <ScheduleStart fights={g.fights} />
             </summary>
-            <div className="flex flex-col justify-center overflow-auto md:flex-row">
+            <div
+              className={
+                jury
+                  ? "grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]"
+                  : "flex flex-col justify-center overflow-auto md:flex-row"
+              }
+            >
               {g.fights.map((f, i) => (
                 <div className="border-border flex-1 border" key={f.id}>
                   <Room fight={f} base={base} index={i} />
-                  {(jury ? f.jury.map(fullName) : f.teams.map((t) => t.title)).map((name, j) => (
-                    <div className="border-border border-t p-2 text-center" key={j}>
-                      {name}
+                  {jury ? (
+                    <div className="p-3 pt-1">
+                      <JuryRoster jury={f.jury} compact />
                     </div>
-                  ))}
+                  ) : (
+                    f.teams.map((team) => (
+                      <div className="border-border border-t p-2 text-center" key={team.id}>
+                        {team.title}
+                      </div>
+                    ))
+                  )}
                 </div>
               ))}
             </div>
@@ -104,14 +127,10 @@ export function FightCard({
         )}
       </div>
       {details && (
-        <div className="border-border mt-4 border-t pt-5">
-          <h2 className="mb-5 text-center text-2xl font-bold uppercase">Жюри</h2>
-          <div className="flex flex-wrap justify-center gap-4">
-            {f.jury.map((p) => (
-              <span key={p.id}>{jurorLabel(p)}</span>
-            ))}
-          </div>
-        </div>
+        <section className="border-border mt-4 border-t pt-5">
+          <h2 className="mb-4 text-center text-2xl font-bold">Жюри</h2>
+          <JuryRoster jury={f.jury} />
+        </section>
       )}
       {details && !!f.actions.length && (
         <ActionPanels>
@@ -135,7 +154,7 @@ export function FightCard({
                     ) : (
                       <p>{p.player && fullName(p.player)}</p>
                     )}
-                    {f.jury.map((j) => {
+                    {f.jury.filter(canScore).map((j) => {
                       const score = p.scores.find((s) => s.jury.id === j.id)
                       if (!score) return null
                       return (

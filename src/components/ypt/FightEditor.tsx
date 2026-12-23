@@ -1,11 +1,13 @@
 "use client"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import {
+  canScore,
   fightTime,
   roles,
   fullName,
   jurorLabel,
   juryRoles,
+  teamPlayers,
   type Juror,
   problemName,
   type Action,
@@ -15,6 +17,8 @@ import {
   type Tournament,
 } from "@/api/ypt/model"
 import { form, text, type EditorProps, type Submit } from "./forms"
+import { DrawTable } from "./DrawTable"
+import { JuryRoster } from "./JuryRoster"
 import s from "./admin.module.css"
 
 const scored = (f: Fight) => f.actions.some((a) => a.performances.some((p) => p.scores.length))
@@ -32,20 +36,19 @@ function stages(t: Tournament) {
   }
 }
 
-export function Draw({ kind, t, submit }: EditorProps) {
+export function Draw({ kind, t, submit, feedback }: EditorProps & { feedback: ReactNode }) {
   const { qualifiers } = stages(t)
   const fights = qualifiers.flatMap((g) => g.fights)
   const allFights = t.fightGroups.flatMap((g) => g.fights)
   const cannotRecreate = allFights.some((f) => f.teams.length || f.drawNumbers.some((n) => n.team))
-  const numbers = new Map(fights.flatMap((f) => f.drawNumbers.map((n) => [n.number, n.team] as const)))
   const assigned = fights.some((f) => f.teams.length || f.drawNumbers.some((n) => n.team))
   const locked =
     assigned && fights.some((f) => f.jury.length || scored(f) || f.actions.some((a) => a.problemCalls.length))
   const min = kind === "bobr-trophy-ypt" ? 2 : 3
   const slots = roleOrder.slice(0, min + 1)
-  const [error, setError] = useState("")
   return (
     <div className={s.stack}>
+      {!fights.length && feedback}
       <section>
         <h2>1. Бои по группам</h2>
         <p>
@@ -67,127 +70,15 @@ export function Draw({ kind, t, submit }: EditorProps) {
         </button>
       </section>
       {!!fights.length && (
-        <section>
-          <h2>2. Стартовые роли в отборе</h2>
-          <p>
-            Заполните первый состав каждого отборочного боя. Один номер соответствует одной команде во всех группах.
-          </p>
-          <form
-            key={JSON.stringify(fights.map((f) => [f.id, f.drawNumbers]))}
-            onSubmit={form((d) => {
-              const drawNumbers = []
-              for (const f of fights) {
-                const entries = slots.flatMap((role) => {
-                  const number = text(d, f.id + role)
-                  return number ? [{ fightID: f.id, drawNumber: Number(number), teamRole: role }] : []
-                })
-                if (slots.slice(0, min).some((r) => !text(d, f.id + r))) {
-                  setError(`Бой № ${f.id} — заполните первые ${min} роли.`)
-                  return
-                }
-                if (new Set(entries.map((e) => e.drawNumber)).size !== entries.length) {
-                  setError(`Бой № ${f.id} — один номер указан дважды.`)
-                  return
-                }
-                drawNumbers.push(...entries)
-              }
-              setError("")
-              submit("numbers", { drawNumbers }, numbers.size ? "Заменить всю таблицу жеребьёвки?" : undefined)
-            })}
-          >
-            {qualifiers.map((g) => (
-              <div key={g.id} className={s.stack}>
-                <h3>{g.title}</h3>
-                {g.fights.map((f, i) => (
-                  <div key={f.id} className="grid grid-cols-2 gap-3 md:flex md:items-end">
-                    <strong className="md:min-w-32">
-                      Бой {i + 1} · № {f.id}
-                    </strong>
-                    {slots.map((role, j) => (
-                      <label className="flex-1" key={role}>
-                        {roles[role]}
-                        {j === min ? " (если есть)" : ""}
-                        <input
-                          disabled={assigned}
-                          required={j < min}
-                          name={f.id + role}
-                          type="number"
-                          min={1}
-                          placeholder="№"
-                          defaultValue={f.drawNumbers.find((n) => n.role === role)?.number}
-                        />
-                      </label>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            ))}
-            {error && (
-              <p role="alert" className="text-negative">
-                {error}
-              </p>
-            )}
-            {!assigned && (
-              <div className={s.row}>
-                <button type="submit">Сохранить номера</button>
-                {!!numbers.size && (
-                  <button
-                    type="button"
-                    className={s.danger}
-                    onClick={() => submit("numbers", { drawNumbers: [] }, "Очистить номера всех отборочных боёв?")}
-                  >
-                    Очистить таблицу
-                  </button>
-                )}
-              </div>
-            )}
-          </form>
-        </section>
-      )}
-      {!!numbers.size && (
-        <section>
-          <h2>3. Результаты жеребьёвки</h2>
-          <p>
-            {locked
-              ? "Перераспределение заблокировано из-за назначенного жюри, вызовов или оценок."
-              : "Назначьте каждому номеру отдельную команду. После сохранения в боях появятся действия и выступления."}
-          </p>
-          <form
-            onSubmit={form((d) => {
-              const drowResults = Array.from(numbers.keys(), (number) => ({ number, teamID: text(d, String(number)) }))
-              if (new Set(drowResults.map((e) => e.teamID)).size !== numbers.size) {
-                window.alert("Команда не может занимать два номера")
-                return
-              }
-              submit(
-                "draw",
-                { drowResults },
-                assigned
-                  ? "Пересоздать действия и выступления? Назначенных игроков придётся выбрать заново."
-                  : undefined,
-              )
-            })}
-          >
-            <div className={s.grid}>
-              {Array.from(numbers)
-                .sort(([a], [b]) => a - b)
-                .map(([number, team]) => (
-                  <label key={number}>
-                    Номер {number}
-                    <select name={String(number)} required disabled={locked} defaultValue={team?.id ?? ""}>
-                      <option value="">Выберите команду</option>
-                      {t.teams.map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {x.title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ))}
-            </div>
-            {!locked && <button type="submit">Распределить команды</button>}
-          </form>
-        </section>
+        <DrawTable
+          feedback={feedback}
+          groups={qualifiers}
+          tournament={t}
+          slots={slots}
+          assigned={assigned}
+          locked={locked}
+          submit={submit}
+        />
       )}
     </div>
   )
@@ -268,8 +159,10 @@ export function FinalFight({ kind, t, submit }: EditorProps) {
 
 function JuryEditor({ fight, users, submit }: { fight: Fight; users: Tournament["users"]; submit: Submit }) {
   const [members, setMembers] = useState<Pick<Juror, "id" | "juryRole">[]>(fight.jury)
-  const eligible = users.filter((u) => u.roles.includes("JURY"))
+  const eligible = users.filter((u) => u.roles.includes("JURY_COMMISSION"))
   const available = eligible.filter((u) => !members.some((j) => j.id === u.id))
+  const hosts = members.filter((j) => j.juryRole === "HOST" || j.juryRole === "JURY_HOST")
+  const invalidHosts = members.length > 0 && hosts.length !== 1
   function move(index: number, offset: number) {
     const next = [...members]
     const [member] = next.splice(index, 1)
@@ -282,20 +175,19 @@ function JuryEditor({ fight, users, submit }: { fight: Fight; users: Tournament[
       {scored(fight) ? (
         <>
           <p>После первой оценки состав, порядок и роли жюри менять нельзя.</p>
-          {fight.jury.map((j) => (
-            <div key={j.id}>{jurorLabel(j)}</div>
-          ))}
+          <JuryRoster jury={fight.jury} compact />
         </>
       ) : !eligible.length ? (
-        <p>Добавьте участников с ролью «Жюри».</p>
+        <p>Добавьте участников с ролью «Член жюри».</p>
       ) : (
         <form
-          onSubmit={form(() =>
+          onSubmit={form(() => {
+            if (invalidHosts) return
             submit("jury", {
               fightID: fight.id,
               juries: members.map(({ id, juryRole }, index) => ({ juryID: id, orderNumber: index + 1, juryRole })),
-            }),
-          )}
+            })
+          })}
         >
           {members.map((j, i) => {
             const member = eligible.find((u) => u.id === j.id)
@@ -359,7 +251,10 @@ function JuryEditor({ fight, users, submit }: { fight: Fight; users: Tournament[
               </select>
             </label>
           )}
-          <button type="submit" disabled={!members.length && !fight.jury.length}>
+          {invalidHosts && (
+            <p className="text-accent-warning">Выберите ровно одного ведущего — без оценок или судящего.</p>
+          )}
+          <button type="submit" disabled={invalidHosts || (!members.length && !fight.jury.length)}>
             Сохранить состав
           </button>
         </form>
@@ -411,6 +306,7 @@ export function FightEditor(props: EditorProps) {
   const f = fights.find((f) => f.id === fightID) ?? fights[0]
   if (!f) return <section>Сначала создайте бои на вкладке «Жеребьёвка».</section>
   const performances = f.actions.flatMap((action) => action.performances)
+  const scorers = f.jury.filter(canScore)
   return (
     <div className={s.stack}>
       <section>
@@ -485,8 +381,8 @@ export function FightEditor(props: EditorProps) {
             <div className={s.stack}>
               <Calls {...props} action={a} />
               {a.performances.map((p) => {
-                const players =
-                  t.teams.find((x) => x.id === p.team?.id)?.members.filter((x) => x.roles.includes("PLAYER")) ?? []
+                const team = t.teams.find((x) => x.id === p.team?.id)
+                const players = team ? teamPlayers(team) : []
                 return (
                   <div key={p.id} className={s.item}>
                     <h2>
@@ -497,7 +393,7 @@ export function FightEditor(props: EditorProps) {
                       <section>
                         <h3>Выступающий</h3>
                         {!players.length ? (
-                          <p>В составе команды нет игроков.</p>
+                          <p>В составе команды нет игроков или запасных.</p>
                         ) : (
                           <form
                             onSubmit={form((d) =>
@@ -518,18 +414,18 @@ export function FightEditor(props: EditorProps) {
                       </section>
                       <section>
                         <h3>Оценки жюри</h3>
-                        {!f.jury.length ? (
-                          <p>Сначала назначьте жюри.</p>
+                        {!scorers.length ? (
+                          <p>{f.jury.length ? "Ведущий без оценок не выставляет баллы." : "Сначала назначьте жюри."}</p>
                         ) : (
                           <form
                             onSubmit={form((d) =>
                               submit("scores", {
                                 performanceID: p.id,
-                                scores: f.jury.map((j) => ({ jury: j.id, score: Number(d.get(j.id)) })),
+                                scores: scorers.map((j) => ({ jury: j.id, score: Number(d.get(j.id)) })),
                               }),
                             )}
                           >
-                            {f.jury.map((j) => (
+                            {scorers.map((j) => (
                               <label key={j.id}>
                                 {jurorLabel(j)}
                                 <input

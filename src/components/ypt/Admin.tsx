@@ -9,6 +9,7 @@ import {
   basePath,
   statuses,
   userRoles,
+  memberRoles,
   fullName,
   problemName,
   type Kind,
@@ -208,7 +209,7 @@ export function Admin({ kind, tournament }: { kind: Kind; tournament: Tournament
           </button>
         ))}
       </nav>
-      {feedback}
+      {tab !== 4 && feedback}
       <fieldset disabled={pending}>
         {tab === 0 && (
           <div className={s.columns}>
@@ -257,7 +258,7 @@ export function Admin({ kind, tournament }: { kind: Kind; tournament: Tournament
         {tab === 1 && <Problems {...props} />}
         {tab === 2 && <Teams {...props} />}
         {tab === 3 && <People {...props} />}
-        {tab === 4 && <Draw {...props} />}
+        {tab === 4 && <Draw {...props} feedback={feedback} />}
         {tab === 5 && <FinalFight {...props} />}
         {tab === 6 && <FightEditor {...props} />}
       </fieldset>
@@ -442,7 +443,10 @@ function Teams({ kind, t, submit }: EditorProps) {
                 </button>
               )}
             </div>
-            <p>{team.members.map(fullName).join(", ") || "Без участников"}</p>
+            <p>
+              {team.members.map(({ user, role }) => `${fullName(user)} (${memberRoles[role]})`).join(", ") ||
+                "Без участников"}
+            </p>
             {team.isOutsideScore && <p>Вне зачёта</p>}
             {team.problems && <p>Задачи · {team.problems.map((p) => p.problemNumber).join(", ") || "не выбраны"}</p>}
             <TeamEditor kind={kind} t={t} team={team} submit={submit} />
@@ -452,8 +456,67 @@ function Teams({ kind, t, submit }: EditorProps) {
     </div>
   )
 }
+function TeamPicker({ teams }: { teams: Team[] }) {
+  const [selected, setSelected] = useState<string[]>([])
+  const available = teams.filter((team) => !selected.includes(team.id))
+
+  return (
+    <fieldset>
+      <legend>Роли в командах</legend>
+      {!teams.length && <p>Пока нет команд</p>}
+      {selected.map((id) => {
+        const team = teams.find((item) => item.id === id)
+        if (!team) return null
+        return (
+          <div className={s.item} key={id}>
+            <strong className="wrap-anywhere">{team.title}</strong>
+            <div className={s.row}>
+              <select
+                className="flex-1"
+                name={`team-${id}`}
+                aria-label={`Роль в команде · ${team.title}`}
+                defaultValue="PLAYER"
+              >
+                {Object.entries(memberRoles).map(([role, label]) => (
+                  <option key={role} value={role}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className={s.danger}
+                aria-label={`Убрать команду · ${team.title}`}
+                onClick={() => setSelected(selected.filter((item) => item !== id))}
+              >
+                Убрать
+              </button>
+            </div>
+          </div>
+        )
+      })}
+      {!!available.length && (
+        <label>
+          Добавить команду
+          <select value="" onChange={(e) => setSelected([...selected, e.target.value])}>
+            <option value="" disabled>
+              Выберите команду
+            </option>
+            {available.map((team) => (
+              <option key={team.id} value={team.id}>
+                {team.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </fieldset>
+  )
+}
+
 function People({ t, submit }: EditorProps) {
   const [filter, setFilter] = useState("")
+  const [teamMember, setTeamMember] = useState(false)
   const assigned = new Set(
     t.fightGroups.flatMap((g) =>
       g.fights.flatMap((f) => [
@@ -462,12 +525,20 @@ function People({ t, submit }: EditorProps) {
       ]),
     ),
   )
-  const teams = new Map(t.teams.flatMap((team) => team.members.map((m) => [m.id, team.title] as const)))
+  const memberships = new Map<string, string[]>()
+  for (const team of t.teams) {
+    for (const { user, role } of team.members) {
+      const entries = memberships.get(user.id) ?? []
+      entries.push(`${team.title} · ${memberRoles[role]}`)
+      memberships.set(user.id, entries)
+    }
+  }
   return (
     <div className={s.columns}>
       <section>
         <h2>Новый участник</h2>
         <form
+          onReset={() => setTeamMember(false)}
           onSubmit={form((d, el) =>
             submit(
               "addUsers",
@@ -477,8 +548,11 @@ function People({ t, submit }: EditorProps) {
                     secondName: text(d, "secondName"),
                     firstName: text(d, "firstName"),
                     patronymic: text(d, "patronymic"),
-                    teamId: text(d, "teamId") || null,
                     roles: d.getAll("roles"),
+                    teams: t.teams.flatMap(({ id }) => {
+                      const role = text(d, `team-${id}`)
+                      return role ? [{ teamId: id, role }] : []
+                    }),
                   },
                 ],
               },
@@ -499,26 +573,24 @@ function People({ t, submit }: EditorProps) {
             Отчество
             <input name="patronymic" />
           </label>
-          <label>
-            Команда
-            <select name="teamId">
-              <option value="">Без команды</option>
-              {t.teams.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <h3>Роли</h3>
+          <h3>Роли в турнире</h3>
           <div className={s.row}>
-            {Object.entries(userRoles).map(([key, title]) => (
-              <label key={key}>
-                <input name="roles" type="checkbox" value={key} />
-                {title}
-              </label>
-            ))}
+            <label>
+              <input
+                name="roles"
+                type="checkbox"
+                value="TEAM_MEMBER"
+                checked={teamMember}
+                onChange={(e) => setTeamMember(e.target.checked)}
+              />
+              {userRoles.TEAM_MEMBER}
+            </label>
+            <label>
+              <input name="roles" type="checkbox" value="JURY_COMMISSION" />
+              {userRoles.JURY_COMMISSION}
+            </label>
           </div>
+          {teamMember && <TeamPicker teams={t.teams} />}
           <button type="submit">Добавить участника</button>
         </form>
       </section>
@@ -532,7 +604,9 @@ function People({ t, submit }: EditorProps) {
           onChange={(e) => setFilter(e.target.value)}
         />
         {t.users
-          .filter((u) => (fullName(u) + " " + (teams.get(u.id) ?? "")).toLowerCase().includes(filter.toLowerCase()))
+          .filter((u) =>
+            [fullName(u), ...(memberships.get(u.id) ?? [])].join(" ").toLowerCase().includes(filter.toLowerCase()),
+          )
           .map((u) => (
             <div className={s.item} key={u.id}>
               <div className={s.between}>
@@ -549,10 +623,8 @@ function People({ t, submit }: EditorProps) {
                   </button>
                 )}
               </div>
-              <p>
-                {teams.get(u.id) ?? "Без команды"} ·{" "}
-                {u.roles.map((r) => userRoles[r as keyof typeof userRoles] ?? r).join(", ") || "Без ролей"}
-              </p>
+              <p>{u.roles.map((r) => userRoles[r]).join(", ") || "Без ролей"}</p>
+              <p>{memberships.get(u.id)?.join(", ") ?? "Без команды"}</p>
             </div>
           ))}
       </section>

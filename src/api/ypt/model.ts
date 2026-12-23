@@ -10,25 +10,34 @@ export const statuses = {
   ENDED: "Завершён",
 }
 export const roles = { REPORTER: "Докладчик", OPPONENT: "Оппонент", REVIEWER: "Рецензент", SPECTATOR: "Наблюдатель" }
-export const userRoles = {
+export const userRoles = { TEAM_MEMBER: "Член команды", JURY_COMMISSION: "Член жюри" }
+export const memberRoles = {
   PLAYER: "Игрок",
-  REPLACEMENT: "Запасной",
-  COACH: "Руководитель",
-  JURY: "Жюри",
-  ADMIN: "Администратор",
+  RESERVE: "Запасной",
+  COACH: "Тренер",
+  SPECTATOR: "Наблюдатель",
 }
 export type Role = keyof typeof roles
-export type Participant = { id: string; firstName: string; secondName: string; thirdName: string; roles: string[] }
-export const juryRoles = { JURY: "Жюри", HOST: "Ведущий" }
+export type Participant = {
+  id: string
+  firstName: string
+  secondName: string
+  thirdName: string
+  roles: (keyof typeof userRoles)[]
+}
+export const juryRoles = { JURY: "Жюри", HOST: "Ведущий без оценок", JURY_HOST: "Судящий ведущий" }
 export type Juror = Participant & { orderNumber: number; juryRole: keyof typeof juryRoles }
+export const canScore = (j: Juror) => j.juryRole === "JURY" || j.juryRole === "JURY_HOST"
 export type Problem = { problemID: string; problemNumber: number; title: string; text: string; year: number }
 export type TeamRef = { id: string; title: string }
 export type Team = TeamRef & {
-  members: Participant[]
+  members: { role: keyof typeof memberRoles; user: Participant }[]
   status: "DELETED" | "ACTIVE"
   problems?: Problem[]
   isOutsideScore?: boolean
 }
+export const teamPlayers = (team: Team) =>
+  team.members.flatMap(({ user, role }) => (role === "PLAYER" || role === "RESERVE" ? [user] : []))
 export type Performance = {
   id: string
   alertMessage: string | null
