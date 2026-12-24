@@ -48,9 +48,11 @@ function content(t: Tournament, base: string, tab: string, fourthRound?: Group) 
       <>
         <h1 className={heading}>Задачи на турнире</h1>
         <div className="flex flex-col gap-4">
-          {t.problems.map((p) => (
-            <ProblemCard key={p.problemID} standalone problem={problemCard(p)} isEditable={false} />
-          ))}
+          {[...t.problems]
+            .sort((a, b) => a.problemNumber - b.problemNumber)
+            .map((p) => (
+              <ProblemCard key={p.problemID} standalone problem={problemCard(p)} isEditable={false} />
+            ))}
           {!t.problems.length && <p className="p-5 text-center">Пока нет задач</p>}
         </div>
       </>
