@@ -51,7 +51,7 @@ export default function FightTable({ fight, type }: { fight: EventData[]; type: 
     )
   }
   // --------------DELETE LATER-------------
-  const roomNames = ["A", "B", "C", "D", "E", "F"]
+  const roomNames = ["А", "Б", "В", "Г", "Д", "Е"]
   // ---------------------------------------
   return (
     <div className="border-border mt-2 flex h-full w-[75vw] flex-col gap-2 md:mt-0 md:w-full md:flex-row md:gap-0 md:overflow-auto md:border-t">
