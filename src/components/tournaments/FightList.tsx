@@ -35,7 +35,7 @@ export function FightCard({
 }) {
   let jouries = [...cardData.jouries]
   // --------------DELETE LATER-------------
-  const roomNames = ["A", "B", "C", "D", "E", "F"]
+  const roomNames = ["А", "Б", "В", "Г", "Д", "Е"]
   if (tournamentId === 10 && cardData.id === 44) jouries.unshift(69)
   // ---------------------------------------
   if ((cardData.teams?.length ?? 0) > 0) {
