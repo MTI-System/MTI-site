@@ -3,6 +3,7 @@ import { Accordion, Select } from "@base-ui-components/react"
 import ActionAdmin from "@/components/tournamentPage/adminPanelOld/ActionAdmin"
 import ProblemsProviderWrapper from "@/api/problems/ClientWrapper"
 import {
+  useFightTeams,
   useGetTournamentCardQuery,
   useGetTournamentTableQuery,
   useSetJuryToFightMutation,
@@ -40,6 +41,7 @@ export default function FightsAdmin({
   idx: number
   tournamentId: number
 }) {
+  const roomTeams = useFightTeams(fight)
   const { data: fullTableObject, refetch } = useGetTournamentTableQuery({ id: tournamentId })
   const { data: tournamentInfo, refetch: refetchTournamentInfo } = useGetTournamentCardQuery({ id: tournamentId })
   const token = useAppSelector((state) => state.auth.token)
@@ -136,7 +138,7 @@ export default function FightsAdmin({
                     setTeamsToFight(finalData)
                   }}
                 >
-                  <table>
+                  {roomTeams && <table>
                     <tbody>
                       <tr>
                         <th className="flex justify-between">
@@ -146,7 +148,7 @@ export default function FightsAdmin({
                           </p>
                           <TeamsPicker
                             name={"team1"}
-                            defaultValue={fight.teams?.[0]?.id?.toString()}
+                            defaultValue={roomTeams[0]?.id?.toString()}
                             teams={teams ?? []}
                           />
 
@@ -156,7 +158,7 @@ export default function FightsAdmin({
                           </p>
                           <TeamsPicker
                             name={"team2"}
-                            defaultValue={fight.teams?.[1]?.id?.toString()}
+                            defaultValue={roomTeams[1]?.id?.toString()}
                             teams={teams ?? []}
                           />
 
@@ -166,7 +168,7 @@ export default function FightsAdmin({
                           </p>
                           <TeamsPicker
                             name={"team3"}
-                            defaultValue={fight.teams?.[2]?.id?.toString()}
+                            defaultValue={roomTeams[2]?.id?.toString()}
                             teams={teams ?? []}
                           />
                           <p>
@@ -175,14 +177,14 @@ export default function FightsAdmin({
                           </p>
                           <TeamsPicker
                             name={"team4"}
-                            defaultValue={fight.teams?.[3]?.id?.toString()}
+                            defaultValue={roomTeams[3]?.id?.toString()}
                             teams={teams ?? []}
                           />
                         </th>
                       </tr>
                     </tbody>
-                  </table>
-                  <button className="mx-2 my-2 cursor-pointer bg-black/20" type="submit">
+                  </table>}
+                  <button className="mx-2 my-2 cursor-pointer bg-black/20" type="submit" disabled={!roomTeams}>
                     Сохранить команды
                   </button>
                 </form>

@@ -1,33 +1,14 @@
+import type { FightInformationInterface } from "@/types/TournamentsAPI"
 import { problemsApiServer } from "@/api/problems/serverApiInterface"
 import { makeProblemsStoreServer } from "@/api/problems/serverStore"
 import { tournamentsApiServer } from "@/api/tournaments/serverApiInterface"
-import { makeTournamentsStoreServer } from "@/api/tournaments/serverStore"
+import { getFightTeams, makeTournamentsStoreServer } from "@/api/tournaments/serverStore"
 import Link from "next/link"
 
-export async function FightTable({
-  teams,
-  tournamentId,
-  fightName,
-}: {
-  teams: {
-    name: string
-    id: number
-    score: number
-    nr?: number
-    np?: number
-    ny?: number
-    nt?: number
-    coefficient: number
-    reported_problem?: number | undefined
-    reporterScore?: number | undefined
-    opponentScore?: number | undefined
-    reviewerScore?: number | undefined
-    win_coefficient?: number
-  }[]
-  tournamentId: number
-  fightName: String
-}) {
-  const isOpening = fightName === "Открытие"
+export async function FightTable({ fight, tournamentId }: { fight: FightInformationInterface; tournamentId: number }) {
+  const isOpening = fight.label === "Открытие"
+  const storeTournaments = makeTournamentsStoreServer()
+  const teams = await getFightTeams(fight, storeTournaments)
 
   const store = makeProblemsStoreServer()
   const problems = await Promise.all(
@@ -44,7 +25,6 @@ export async function FightTable({
     problemsApiServer.endpoints.getProblemsForTournament.initiate({ tournamentId: tournamentId }),
   )
   const { data: problemsTournamentData, error: problemsTournamentError } = await promiseTournament
-  const storeTournaments = makeTournamentsStoreServer()
   const { data: tournament, error: tournamentError } = await storeTournaments.dispatch(
     tournamentsApiServer.endpoints.getTournamentCard.initiate({ id: tournamentId }),
   )
@@ -66,7 +46,12 @@ export function FightGrid({
   problems = [],
   problemsTournamentData,
 }: {
-  teams: (Parameters<typeof FightTable>[0]["teams"][number] & { problemNumber?: number })[]
+  teams: (NonNullable<FightInformationInterface["teams"]>[number] & {
+    nr?: number
+    np?: number
+    nt?: number
+    problemNumber?: number
+  })[]
   isYNT?: boolean
   isOpening?: boolean
   problems?: (import("@/types/problemAPI").ProblemInterface | null | undefined)[]

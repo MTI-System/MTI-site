@@ -16,8 +16,8 @@ import { ActionPanels } from "./ActionPanels"
 import { JuryRoster } from "./JuryRoster"
 
 function roomName(index: number) {
-  const letters = ['А', 'Б', 'В', 'Г', 'Д', 'Е', 'Ж']
-  return "Комната " + (letters[index] ?? '-')
+  const letters = ["А", "Б", "В", "Г", "Д", "Е", "Ж"]
+  return "Комната " + (letters[index] ?? "-")
 }
 
 function ScheduleStart({ fights }: { fights: Fight[] }) {

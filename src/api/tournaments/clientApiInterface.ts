@@ -1,8 +1,10 @@
 "use client"
 
 import React from "react"
+import type { FightInformationInterface } from "@/types/TournamentsAPI"
+import { orderedTeams, startingActionId } from "./fightOrder"
 import { createDispatchHook, createSelectorHook, createStoreHook } from "react-redux"
-import { buildCreateApi, coreModule } from "@reduxjs/toolkit/query"
+import { buildCreateApi, coreModule, skipToken } from "@reduxjs/toolkit/query"
 import { reactHooksModule } from "@reduxjs/toolkit/query/react"
 import {
   defineTournamentsEndpoints,
@@ -62,3 +64,10 @@ export const {
   useSetPlayerPunishmentMutation,
   useSetTeamOpeningScoreMutation,
 } = tournamentsApiClient
+
+export function useFightTeams(fight: FightInformationInterface) {
+  const actionId = startingActionId(fight)
+  const { currentData, isFetching } = useGetActionInformationQuery(actionId === undefined ? skipToken : { actionId })
+  if (isFetching && !currentData) return undefined
+  return orderedTeams(fight, currentData)
+}

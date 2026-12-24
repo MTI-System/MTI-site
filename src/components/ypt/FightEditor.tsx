@@ -3,6 +3,8 @@ import { useState, type ReactNode } from "react"
 import {
   canScore,
   fightTime,
+  firstAction,
+  roleOrder,
   roles,
   fullName,
   jurorLabel,
@@ -22,8 +24,6 @@ import { JuryRoster } from "./JuryRoster"
 import s from "./admin.module.css"
 
 const scored = (f: Fight) => f.actions.some((a) => a.performances.some((p) => p.scores.length))
-// initFinalFight assigns roles by position in the submitted list.
-const roleOrder: Role[] = ["REPORTER", "OPPONENT", "REVIEWER", "SPECTATOR"]
 
 function stages(t: Tournament) {
   // GraphQL omits group type. Each qualification row lists every qualifying group, even before scoring.
@@ -91,10 +91,7 @@ export function FinalFight({ kind, t, submit }: EditorProps) {
   const fight = finals[0].fights[0]
   if (!fight) return <section>Сначала создайте бои на вкладке «Жеребьёвка».</section>
   if (fight.teams.length) {
-    const first = fight.actions.reduce<Action | undefined>(
-      (first, action) => (!first || BigInt(action.id) < BigInt(first.id) ? action : first),
-      undefined,
-    )
+    const first = firstAction(fight)
     return (
       <section>
         <h2>Состав финала</h2>

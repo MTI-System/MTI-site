@@ -18,6 +18,18 @@ export const memberRoles = {
   SPECTATOR: "Наблюдатель",
 }
 export type Role = keyof typeof roles
+// The draw and initFinalFight use this order for the first action.
+export const roleOrder: readonly Role[] = ["REPORTER", "OPPONENT", "REVIEWER", "SPECTATOR"]
+
+export function sortByRole<T>(rows: T[], roleOf: (row: T) => Role | undefined) {
+  function rank(row: T) {
+    const role = roleOf(row)
+    const index = role ? roleOrder.indexOf(role) : -1
+    return index === -1 ? roleOrder.length : index
+  }
+  return [...rows].sort((a, b) => rank(a) - rank(b))
+}
+
 export type Participant = {
   id: string
   firstName: string
@@ -76,6 +88,12 @@ export type Fight = {
   drawNumbers: { number: number; role: Role; team: TeamRef | null }[]
   actions: Action[]
   fightResults: Result[]
+}
+export function firstAction(fight: Fight) {
+  return fight.actions.reduce<Action | undefined>(
+    (first, action) => (!first || BigInt(action.id) < BigInt(first.id) ? action : first),
+    undefined,
+  )
 }
 export type Group = { id: string; title: string; fights: Fight[] }
 export type Summary = {
