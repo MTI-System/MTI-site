@@ -61,7 +61,7 @@ function Room({
           {roomName(index)}
         </Link>
         {detailsLink && (
-          <Link href={"/scoring-rules/"} className="inline-block">
+          <Link href={base + "/fights/fight/" + f.id} className="inline-block">
             <svg
               stroke="currentColor"
               fill="currentColor"
