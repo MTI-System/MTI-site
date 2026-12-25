@@ -43,12 +43,47 @@ function ScheduleStart({ fights }: { fights: Fight[] }) {
   )
 }
 
-function Room({ fight: f, base, index }: { fight: Fight; base: string; index: number }) {
+function Room({
+  fight: f,
+  base,
+  index,
+  detailsLink = false,
+}: {
+  fight: Fight
+  base: string
+  index: number
+  detailsLink?: boolean
+}) {
   return (
     <div className="flex flex-col items-center gap-2 p-2 text-center">
-      <Link className="hover:text-accent-primary font-semibold" href={base + "/fights/fight/" + f.id}>
-        {roomName(index)}
-      </Link>
+      <div className="hover:text-accent-primary flex items-center justify-center gap-2">
+        <Link className="font-semibold" href={base + "/fights/fight/" + f.id}>
+          {roomName(index)}
+        </Link>
+        {detailsLink && (
+          <Link href={"/scoring-rules/"} className="inline-block">
+            <svg
+              stroke="currentColor"
+              fill="currentColor"
+              strokeWidth="0"
+              viewBox="0 0 630 512"
+              className="size-7 sm:size-4"
+              height="1em"
+              width="1em"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M432,320H400a16,16,0,0,0-16,16V448H64V128H208a16,
+                    16,0,0,0,16-16V80a16,16,0,0,0-16-16H48A48,48,0,0,0,0,
+                    112V464a48,48,0,0,0,48,48H400a48,48,0,0,0,48-48V336A16,16,0,0,0,432,
+                    320ZM488,0h-128c-21.37,0-32.05,25.91-17,41l35.73,35.73L135,320.37a24,24
+                    ,0,0,0,0,34L157.67,377a24,24,0,0,0,34,0L435.28,133.32,471,169c15,15,41,
+                    4.5,41-17V24A24,24,0,0,0,488,0Z"
+              />
+            </svg>
+          </Link>
+        )}
+      </div>
       {f.startTime && <time dateTime={f.startTime}>{fightTime(f.startTime)} (локальное время)</time>}
       <div className="text-accent-primary flex justify-center gap-4">
         {webLink(f.meetLink) && (
@@ -119,7 +154,7 @@ export function FightCard({
 }) {
   return (
     <div className="bg-bg-alt border-border max-w-full rounded-2xl border px-3 py-4 md:px-7">
-      <Room fight={f} index={index} base={base} />
+      <Room fight={f} index={index} base={base} detailsLink={!details} />
       <div className="overflow-x-auto">
         {f.fightResults.length ? (
           <FightGrid teams={f.fightResults.map(teamScore)} />
