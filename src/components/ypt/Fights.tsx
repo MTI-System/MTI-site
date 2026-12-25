@@ -67,7 +67,7 @@ function Room({
               fill="currentColor"
               strokeWidth="0"
               viewBox="0 0 630 512"
-              className="size-7 sm:size-4"
+              className="size-5 pb-1"
               height="1em"
               width="1em"
               xmlns="http://www.w3.org/2000/svg"
