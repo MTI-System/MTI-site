@@ -1,23 +1,23 @@
 "use client"
 import UsersProviderWrapper from "@/api/users/ClientWrapper"
 import { TeamInTournamentInterface } from "@/types/TournamentsAPI"
-import { Avatar } from "@base-ui-components/react"
-
+import { TeamLocations } from "@/components/ypt/TeamLocations"
 import { fullName, memberRoles, type Team } from "@/api/ypt/model"
 import { UserAvatarWithTitleByID } from "@/components/ui/Avatars"
 
 export default function TeamInTournamentPage({
   mainData,
   members,
+  locations,
 }: {
   mainData: TeamInTournamentInterface
   members?: Team["members"]
+  locations?: Team["locations"]
 }) {
   return (
-    <div className=" ">
-      <div className=" ">
-        <CommandCell mainData={mainData} />
-      </div>
+    <div>
+      <h1 className="text-text-main py-6 text-center text-4xl font-bold wrap-anywhere">{mainData.name}</h1>
+      {locations && <TeamLocations locations={locations} />}
 
       <hr className="border-border w-full border-t" />
 
@@ -56,28 +56,6 @@ export default function TeamInTournamentPage({
           )}
         </div>
       </UsersProviderWrapper>
-    </div>
-  )
-}
-
-function CommandCell({ mainData }: { mainData: TeamInTournamentInterface }) {
-  return (
-    <div className="flex flex-wrap items-center justify-center gap-2 p-10 font-bold">
-      <CommandMainAvatar CommandName={mainData.name} />
-      <h1 className="text-text-main flex flex-col gap-2 text-4xl">{mainData.name}</h1>
-    </div>
-  )
-}
-
-function CommandMainAvatar({ CommandName }: { CommandName: string }) {
-  return (
-    <div style={{ display: "flex", gap: 20 }}>
-      <Avatar.Root className="bg-hover text-text-main mb-2 flex size-40 flex-col items-center justify-center overflow-hidden rounded-full align-middle text-base font-medium uppercase select-none sm:mx-20 sm:size-40">
-        <Avatar.Image className="size-full object-cover" />
-        <Avatar.Fallback className="flex size-full items-center justify-center text-3xl">
-          {CommandName[0]}
-        </Avatar.Fallback>
-      </Avatar.Root>
     </div>
   )
 }

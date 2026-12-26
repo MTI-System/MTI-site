@@ -14,6 +14,7 @@ import {
   problemName,
   type Kind,
   type Team,
+  type TeamLocation,
   type Problem,
   type Tournament,
 } from "@/api/ypt/model"
@@ -335,16 +336,83 @@ function TeamProblems({ problems, selected = [] }: { problems: Problem[]; select
   )
 }
 
+function LocationFields({ locations }: { locations: TeamLocation[] }) {
+  const [rows, setRows] = useState(() => locations.map((_, i) => i))
+  const nextId = useRef(locations.length)
+  return (
+    <div className={s.stack}>
+      <strong>Локации команды</strong>
+      {rows.map((id, index) => (
+        <fieldset key={id} className={s.item}>
+          <div className={s.between}>
+            <span>Локация {index + 1}</span>
+            {(rows.length > 1 || !locations.length) && (
+              <button type="button" className={s.danger} onClick={() => setRows(rows.filter((row) => row !== id))}>
+                Удалить локацию
+              </button>
+            )}
+          </div>
+          <div className={s.grid}>
+            <label>
+              Страна
+              <input name="country" required pattern=".*\S.*" defaultValue={locations[id]?.country} />
+            </label>
+            <label>
+              Город
+              <input name="city" required pattern=".*\S.*" defaultValue={locations[id]?.city} />
+            </label>
+          </div>
+          <label>
+            Учебное заведение (необязательно)
+            <input name="educationalInstitution" defaultValue={locations[id]?.educationalInstitution ?? ""} />
+          </label>
+        </fieldset>
+      ))}
+      <button type="button" onClick={() => setRows([...rows, nextId.current++])}>
+        Добавить локацию
+      </button>
+    </div>
+  )
+}
+
+function changedLocations(data: FormData, saved: TeamLocation[]) {
+  const cities = data.getAll("city")
+  const institutions = data.getAll("educationalInstitution")
+  const locations = data.getAll("country").map((country, i) => ({
+    country: String(country).trim(),
+    city: String(cities[i]).trim(),
+    educationalInstitution: String(institutions[i]).trim() || null,
+  }))
+  // The API replaces locations only when given a non-empty list.
+  if (!locations.length) return
+  const unchanged =
+    locations.length === saved.length &&
+    locations.every(
+      (location, i) =>
+        location.country === saved[i].country.trim() &&
+        location.city === saved[i].city.trim() &&
+        location.educationalInstitution === (saved[i].educationalInstitution?.trim() || null),
+    )
+  if (!unchanged) return locations
+}
+
 function TeamEditor({ kind, t, team, submit }: EditorProps & { team: Team }) {
   const selected = team.problems?.map((p) => p.problemID) ?? []
   return (
-    <details className="mt-3" key={JSON.stringify([team.title, team.isOutsideScore, selected])}>
+    <details className="mt-3" key={JSON.stringify([team.title, team.isOutsideScore, selected, team.locations])}>
       <summary>Редактировать команду</summary>
       <form
         onSubmit={form((data, el) => {
-          const changes: { title?: string; problems?: string[]; isOutsideScore?: boolean } = {}
+          const changes: {
+            title?: string
+            problems?: string[]
+            isOutsideScore?: boolean
+            locations?: TeamLocation[]
+          } = {}
           const title = text(data, "title")
           if (title !== team.title) changes.title = title
+          const locations = changedLocations(data, team.locations)
+          if (locations) changes.locations = locations
           if (kind === "bobr-trophy-ypt") {
             const problems = data.getAll("problem").map(String)
             if (problems.length !== selected.length || problems.some((id) => !selected.includes(id)))
@@ -369,6 +437,7 @@ function TeamEditor({ kind, t, team, submit }: EditorProps & { team: Team }) {
             Вне зачёта
           </label>
         )}
+        <LocationFields locations={team.locations} />
         <button type="submit">Сохранить команду</button>
       </form>
     </details>

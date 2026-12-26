@@ -42,7 +42,9 @@ export type Juror = Participant & { orderNumber: number; juryRole: keyof typeof 
 export const canScore = (j: Juror) => j.juryRole === "JURY" || j.juryRole === "JURY_HOST"
 export type Problem = { problemID: string; problemNumber: number; title: string; text: string; year: number }
 export type TeamRef = { id: string; title: string }
+export type TeamLocation = { country: string; city: string; educationalInstitution: string | null }
 export type Team = TeamRef & {
+  locations: TeamLocation[]
   members: { role: keyof typeof memberRoles; user: Participant }[]
   status: "DELETED" | "ACTIVE"
   problems?: Problem[]

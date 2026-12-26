@@ -9,7 +9,7 @@ export function tournamentQuery(kind: Kind, details: boolean) {
   const person = "id firstName secondName thirdName"
   const user = `${person} ... on ${m}UserInTournamentView{roles}`
   const fields = `informationText problems{${problem}} users{${user}}
- teams{id title status members{role user{${user}}} ${bobr ? `problems{${problem}}` : "isOutsideScore"}}
+ teams{id title status locations{country city educationalInstitution} members{role user{${user}}} ${bobr ? `problems{${problem}}` : "isOutsideScore"}}
  qualificationStageResults{team{id title ${bobr ? "" : "isOutsideScore"}} resultScore fightContainerResults{groupId title score}}
  finalStageResults{team{id title} finalFightResult{${result}}}
  fightGroups{id title fights{
@@ -52,7 +52,12 @@ export function mutations(kind: Kind) {
     addTeams: operation(`add${m}TournamentTeams`, { teams: `[${m}TeamInTournamentInput!]!` }, "{id}"),
     updateTeam: operation(
       `update${m}TournamentTeam`,
-      { teamInTournamentID: "ID!", title: "String", ...(b ? { problems: "[ID!]" } : { isOutsideScore: "Boolean" }) },
+      {
+        teamInTournamentID: "ID!",
+        title: "String",
+        locations: "[TeamLocationInput!]",
+        ...(b ? { problems: "[ID!]" } : { isOutsideScore: "Boolean" }),
+      },
       "{id}",
       false,
     ),

@@ -67,7 +67,11 @@ function content(t: Tournament, base: string, tab: string, fourthRound?: Group) 
         <div className="flex flex-col gap-2">
           {teams.map((team) => (
             <div key={team.id} className="border-border rounded-2xl border px-3 py-3 md:px-10">
-              <TeamInTournamentPage mainData={{ id: Number(team.id), name: team.title }} members={team.members} />
+              <TeamInTournamentPage
+                mainData={{ id: Number(team.id), name: team.title }}
+                members={team.members}
+                locations={tab === "info/teams" ? team.locations : undefined}
+              />
               {team.problems && (
                 <section className="border-border text-text-main border-t py-4 text-center">
                   <h2 className="mb-3 text-lg font-semibold">Выбранные задачи</h2>
