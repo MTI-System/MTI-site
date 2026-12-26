@@ -1,33 +1,14 @@
+import type { FightInformationInterface } from "@/types/TournamentsAPI"
 import { problemsApiServer } from "@/api/problems/serverApiInterface"
 import { makeProblemsStoreServer } from "@/api/problems/serverStore"
 import { tournamentsApiServer } from "@/api/tournaments/serverApiInterface"
-import { makeTournamentsStoreServer } from "@/api/tournaments/serverStore"
+import { getFightTeams, makeTournamentsStoreServer } from "@/api/tournaments/serverStore"
 import Link from "next/link"
 
-export async function FightTable({
-  teams,
-  tournamentId,
-  fightName,
-}: {
-  teams: {
-    name: string
-    id: number
-    score: number
-    nr?: number
-    np?: number
-    ny?: number
-    nt?: number
-    coefficient: number
-    reported_problem?: number | undefined
-    reporterScore?: number | undefined
-    opponentScore?: number | undefined
-    reviewerScore?: number | undefined
-    win_coefficient?: number
-  }[]
-  tournamentId: number
-  fightName: String
-}) {
-  const isOpening = fightName === "Открытие"
+export async function FightTable({ fight, tournamentId }: { fight: FightInformationInterface; tournamentId: number }) {
+  const isOpening = fight.label === "Открытие"
+  const storeTournaments = makeTournamentsStoreServer()
+  const teams = await getFightTeams(fight, storeTournaments)
 
   const store = makeProblemsStoreServer()
   const problems = await Promise.all(
@@ -44,12 +25,38 @@ export async function FightTable({
     problemsApiServer.endpoints.getProblemsForTournament.initiate({ tournamentId: tournamentId }),
   )
   const { data: problemsTournamentData, error: problemsTournamentError } = await promiseTournament
-  const storeTournaments = makeTournamentsStoreServer()
   const { data: tournament, error: tournamentError } = await storeTournaments.dispatch(
     tournamentsApiServer.endpoints.getTournamentCard.initiate({ id: tournamentId }),
   )
   const isYNT = tournament?.tournament_type === 2
-
+  return (
+    <FightGrid
+      teams={teams}
+      isYNT={isYNT}
+      isOpening={isOpening}
+      problems={problems}
+      problemsTournamentData={problemsTournamentData ?? undefined}
+    />
+  )
+}
+export function FightGrid({
+  teams,
+  isYNT = false,
+  isOpening = false,
+  problems = [],
+  problemsTournamentData,
+}: {
+  teams: (NonNullable<FightInformationInterface["teams"]>[number] & {
+    nr?: number
+    np?: number
+    nt?: number
+    problemNumber?: number
+  })[]
+  isYNT?: boolean
+  isOpening?: boolean
+  problems?: (import("@/types/problemAPI").ProblemInterface | null | undefined)[]
+  problemsTournamentData?: import("@/types/problemAPI").ProblemInterface[]
+}) {
   return (
     <>
       {!isOpening && (
@@ -134,18 +141,19 @@ export async function FightTable({
                 )}
 
                 <td className="text-md px-4 py-3 text-center font-medium sm:text-sm lg:text-lg">
-                  {problems[index] ? (
-                    <Link
-                      className="hover:bg-hover block h-full w-full cursor-pointer px-4 py-3 transition-colors"
-                      href={`/${problems[index] ? "problems/" + problems[index].id : "problems/"}`}
-                    >
-                      {problems[index]?.local_number ??
-                        problemsTournamentData?.find((p) => p.id === problems[index]?.id)?.local_number ??
-                        `(${problems[index]?.global_number})`}
-                    </Link>
-                  ) : (
-                    "-"
-                  )}
+                  {item.problemNumber ??
+                    (problems[index] ? (
+                      <Link
+                        className="hover:bg-hover block h-full w-full cursor-pointer px-4 py-3 transition-colors"
+                        href={`/${problems[index] ? "problems/" + problems[index].id : "problems/"}`}
+                      >
+                        {problems[index]?.local_number ??
+                          problemsTournamentData?.find((p) => p.id === problems[index]?.id)?.local_number ??
+                          `(${problems[index]?.global_number})`}
+                      </Link>
+                    ) : (
+                      "-"
+                    ))}
                 </td>
 
                 <td className="text-md px-4 py-3 text-center font-medium sm:text-sm lg:text-lg">

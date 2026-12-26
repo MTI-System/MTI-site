@@ -23,7 +23,15 @@ import {
 } from "@/api/problems/clientApiInterface"
 import ProblemsProviderWrapper from "@/api/problems/ClientWrapper"
 
-export default function ProblemCard({ problem, isEditable }: { problem: ProblemInterface; isEditable: boolean }) {
+export default function ProblemCard({
+  problem,
+  isEditable,
+  standalone = false,
+}: {
+  problem: ProblemInterface
+  isEditable: boolean
+  standalone?: boolean
+}) {
   const [isPendingDeletion, startTransition] = useTransition()
   return (
     <div
@@ -31,7 +39,12 @@ export default function ProblemCard({ problem, isEditable }: { problem: ProblemI
         "opacity-25": isPendingDeletion,
       })}
     >
-      <ProblemCardContent problem={problem} isEditable={isEditable} startTransition={startTransition} />
+      <ProblemCardContent
+        standalone={standalone}
+        problem={problem}
+        isEditable={isEditable}
+        startTransition={startTransition}
+      />
     </div>
   )
 }
@@ -40,14 +53,16 @@ export function ProblemCardContent({
   problem,
   isEditable,
   startTransition,
+  standalone = false,
 }: {
+  standalone?: boolean
   problem: ProblemInterface
   isEditable: boolean
   startTransition?: (trh: () => void) => void
 }) {
   const [selectedTrnslation, setTrnslation] = useState(0)
   const searchParams = useSearchParams()
-  const is_edit_page = searchParams.get("is_edit") === "true"
+  const is_edit_page = isEditable && searchParams.get("is_edit") === "true"
   const token = useAppSelector((state) => state.auth.token)
   if (!token && is_edit_page) {
     redirect("/login?redirect=problems/" + problem.id.toString() + "?is_edit=true")
@@ -131,7 +146,12 @@ export function ProblemCardContent({
               />
             </div>
           )}
-          {!is_edit_page && (
+          {standalone && (
+            <h2 className="text-text-main text-xl font-bold">
+              {problem.global_number}. {problem.problem_translations[0].problem_name}
+            </h2>
+          )}
+          {!standalone && !is_edit_page && (
             <Link
               href={
                 (pathname.includes("tournaments") && problem.isHidden
@@ -205,7 +225,7 @@ export function ProblemCardContent({
             </div>
           </div>
         )}
-        {!is_edit_page && (
+        {!standalone && !is_edit_page && (
           <div className="text-text-alt flex items-center gap-2 text-base">
             <PiGlobeBold className="text-2xl" />
             <h2 className="font-bold">{problem.problem_translations[selectedTrnslation].problem_by}</h2>
@@ -270,10 +290,12 @@ export function ProblemCardContent({
       )}
 
       <div className="mb-3">
-        <ProblemsProviderWrapper>
-          <ScienceList problem={problem} setHovered={setHoveredScience} />
-          <SectionsList problem={problem} isEditable={is_edit_page || isEditable} hoveredScience={hoveredScience} />
-        </ProblemsProviderWrapper>
+        {!standalone && (
+          <ProblemsProviderWrapper>
+            <ScienceList problem={problem} setHovered={setHoveredScience} />
+            <SectionsList problem={problem} isEditable={is_edit_page || isEditable} hoveredScience={hoveredScience} />
+          </ProblemsProviderWrapper>
+        )}
       </div>
     </>
   )

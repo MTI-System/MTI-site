@@ -4,6 +4,7 @@ import ActionAdmin from "@/components/tournamentPage/adminPanel/ActionAdmin"
 import ProblemsProviderWrapper from "@/api/problems/ClientWrapper"
 import {
   useGetFightInfoByTournamentQuery,
+  useFightTeams,
   useGetTournamentCardQuery,
   useGetTournamentTableQuery,
   useSetJuryToFightMutation,
@@ -60,6 +61,7 @@ export default function FightsAdmin({
   idx: number
   tournamentId: number
 }) {
+  const roomTeams = useFightTeams(fight)
   const { data: fullTableObject } = useGetTournamentTableQuery({ id: tournamentId })
   const { data: tournamentInfo } = useGetTournamentCardQuery({ id: tournamentId })
   const { refetch: refetchFights } = useGetFightInfoByTournamentQuery({ tournamentId })
@@ -164,19 +166,19 @@ export default function FightsAdmin({
                   }}
                 >
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    {teamSlots.map((slot) => (
+                    {roomTeams && teamSlots.map((slot) => (
                       <label key={slot.name} className="text-text-main flex flex-col gap-1 text-sm font-medium">
                         {slot.title}
                         <span className="text-text-alt text-xs font-normal">{slot.hint}</span>
                         <TeamsPicker
                           name={slot.name}
-                          defaultValue={fight.teams?.[slot.index]?.id?.toString()}
+                          defaultValue={roomTeams[slot.index]?.id?.toString()}
                           teams={teams ?? []}
                         />
                       </label>
                     ))}
                   </div>
-                  <AdminButton type="submit" loading={isSavingTeams}>
+                  <AdminButton type="submit" loading={isSavingTeams || !roomTeams}>
                     Сохранить команды
                   </AdminButton>
                 </form>

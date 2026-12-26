@@ -1,36 +1,17 @@
 "use client"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { useContext, useEffect } from "react"
-import { FaSignInAlt, FaUserCircle } from "react-icons/fa"
-import { useAppSelector } from "@/redux_stores/Global/tournamentTypeRedixStore"
+import { usePathname, useSearchParams } from "next/navigation"
+import { FaSignInAlt } from "react-icons/fa"
 
 export default function ProfilePicture({ className }: { className: string }) {
-  const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated)
-  const auth = useAppSelector((state) => state.auth.authInfo)
-  const path = usePathname()
+  const search = useSearchParams().toString()
+  const path = usePathname() + (search ? "?" + search : "")
   return (
-    <>
-      {isAuthenticated && (
-        <Link href={"/profile"}>
-          <FaUserCircle style={{ width: "100%", height: "50%" }} className={className} />
-        </Link>
-      )}
-      {!isAuthenticated && (
-        <Link href={`/login?redirect=${path.slice(1)}`}>
-          <FaSignInAlt style={{ width: "100%", height: "50%" }} className={className} />
-        </Link>
-      )}
-    </>
+    <a
+      className="hover:bg-hover flex aspect-square h-16 items-center justify-center rounded-full border-2"
+      aria-label="Войти"
+      href={"/api/auth/login?redirect=" + encodeURIComponent(path)}
+    >
+      <FaSignInAlt className={className} />
+    </a>
   )
-
-  // isAuthenticated ? (
-  //   <Link href={"/profile"}>
-  //     <FaUserCircle style={{width: "100%", height: "50%"}} className={className}/>
-  //   </Link>
-  // ) : (
-  //   <Link href={`/login?redirect=${path.slice(1)}`}>
-  //     <FaSignInAlt style={{width: "100%", height: "50%"}} className={className}/>
-  //   </Link>
-  // )
 }

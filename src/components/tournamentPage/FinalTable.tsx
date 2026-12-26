@@ -5,7 +5,6 @@ import Link from "next/link"
 import style from "@/styles/gradient.module.css"
 
 export default async function FinalTable({ fightId, tournamentId }: { fightId: number; tournamentId: number }) {
-  const trStyle = "font-medium bg-transparent"
   const store = makeTournamentsStoreServer()
   const promise = store.dispatch(
     tournamentsApiServer.endpoints.getFightContainerInfo.initiate({ fightContainerId: fightId }),
@@ -15,17 +14,27 @@ export default async function FinalTable({ fightId, tournamentId }: { fightId: n
   if (fightContainerError) return <p className="text-accent-warning">error</p>
   if (!fightContainerInfo || fightContainerInfo.length !== 1) return <></> // <p className="text-accent-warning">error</p>
   const data = fightContainerInfo[0]
+  return <FinalGrid data={data} base={`/tournaments/${tournamentId}`} />
+}
+export function FinalGrid({
+  data,
+  base,
+}: {
+  data: Pick<import("@/types/TournamentsAPI").FightInformationInterface, "teams">
+  base: string
+}) {
+  const trStyle = "font-medium bg-transparent"
   let minScore = -1
   let maxScore = 61
   data.teams?.forEach((team) => {
     if (team.score > maxScore || maxScore === 61) maxScore = team.score
     if (team.score < minScore || minScore === -1) minScore = team.score
   })
-  console.log(data.teams)
+
   if (data.teams && data.teams.length === 0) return <></>
   return (
     <>
-      <h2 className="text-text-main w-full pb-3 text-center text-2xl font-bold">Таблица финала</h2>
+      <h2 className="text-text-main w-full pb-3 pt-3 text-center text-2xl font-bold">Таблица финала</h2>
       {data.teams && data.teams.length > 0 ? (
         <div className="border-border mx-8 my-4 flex shrink-0 items-start justify-start overflow-x-auto rounded-2xl border">
           <table className="0 w-full overflow-hidden">
@@ -65,7 +74,7 @@ export default async function FinalTable({ fightId, tournamentId }: { fightId: n
                   <td className={trStyle}>
                     <Link
                       className="text-text-main hover:bg-hover text-md flex h-full w-full cursor-pointer flex-row px-10 py-2 font-medium sm:text-sm lg:text-lg"
-                      href={`/tournaments/${tournamentId}/team/${team.id}`}
+                      href={`${base}/team/${team.id}`}
                     >
                       {team.name}
                     </Link>
@@ -78,7 +87,7 @@ export default async function FinalTable({ fightId, tournamentId }: { fightId: n
                       "text-text-main text-md cursor-pointer rounded-full px-2 py-1 text-center sm:text-sm lg:text-lg",
                     )}
                     style={{
-                      ["--t" as any]: (team.score - minScore) / (maxScore - minScore),
+                      ["--t" as any]: (team.score - minScore) / (maxScore - minScore || 1),
                     }}
                   >
                     {team.score ?? "-"}

@@ -21,10 +21,13 @@ interface LinkInterface {
 export default function TournamentsPageTabs({
   tournamentCard,
   isAdmin,
+  hasFourthRound = false,
 }: {
   tournamentCard: TournamentCardInterface
   isAdmin: boolean
+  hasFourthRound?: boolean
 }) {
+  const base = tournamentCard.path ?? `/tournaments/${tournamentCard.id}`
   const router = useRouter()
   const searchParams = useSearchParams()
   const isModerate = searchParams.get("isModerate") ?? false
@@ -32,13 +35,13 @@ export default function TournamentsPageTabs({
 
   const infoLinks: LinkInterface[] = [
     {
-      href: `/tournaments/${tournamentCard.id}/info/about`,
+      href: `${base}/info/about`,
       title: "О турнире",
       description: "Информация о турнирe от организатора",
       isLocked: false,
     },
     {
-      href: `/tournaments/${tournamentCard.id}/info/teams`,
+      href: `${base}/info/teams`,
       title: "Команды",
       description: "Все зарегистрированные команды",
       isLocked:
@@ -47,7 +50,7 @@ export default function TournamentsPageTabs({
         tournamentCard.badge.badge_flag !== "ENDED",
     },
     {
-      href: `/tournaments/${tournamentCard.id}/info/problems`,
+      href: `${base}/info/problems`,
       title: "Задачи",
       description: "Задачи, которые играются на турнире",
       isLocked: false,
@@ -56,7 +59,7 @@ export default function TournamentsPageTabs({
 
   const resultsLinks: LinkInterface[] = [
     {
-      href: `/tournaments/${tournamentCard.id}/results/team`,
+      href: `${base}/results/team`,
       title: "Командный зачет",
       isLocked:
         tournamentCard.badge.badge_flag === "FUTURED" ||
@@ -64,7 +67,7 @@ export default function TournamentsPageTabs({
         tournamentCard.badge.badge_flag === "REGISTRATION_CLOSED",
     },
     {
-      href: `/tournaments/${tournamentCard.id}/results/personal`,
+      href: `${base}/results/personal`,
       title: "Личный зачет",
       isLocked:
         tournamentCard.badge.badge_flag === "FUTURED" ||
@@ -72,67 +75,64 @@ export default function TournamentsPageTabs({
         tournamentCard.badge.badge_flag === "REGISTRATION_CLOSED",
     },
     {
-      href: `/tournaments/${tournamentCard.id}/results/teamlogs`,
+      href: `${base}/results/teamlogs`,
       title: "Путевые листы",
       isLocked: tournamentCard.badge.badge_flag === "FUTURED" || tournamentCard.badge.badge_flag === "REGISTRATION",
     },
   ]
 
+  const fightsLocked =
+    tournamentCard.badge.badge_flag === "FUTURED" ||
+    tournamentCard.badge.badge_flag === "REGISTRATION" ||
+    tournamentCard.badge.badge_flag === "REGISTRATION_CLOSED"
   const fightsLinksPrev: LinkInterface[] = [
     {
-      href: `/tournaments/${tournamentCard.id}/fights`,
+      href: `${base}/fights`,
       title: `Расписание`,
-      isLocked:
-        tournamentCard.badge.badge_flag === "FUTURED" ||
-        tournamentCard.badge.badge_flag === "REGISTRATION" ||
-        tournamentCard.badge.badge_flag === "REGISTRATION_CLOSED",
+      isLocked: fightsLocked,
     },
     ...tournamentCard.fight_containers_cards.map((container) => ({
-      href: `/tournaments/${tournamentCard.id}/fights/${container.id}`,
+      href: `${base}/fights/${container.id}`,
       title: container.title,
-      isLocked:
-        tournamentCard.badge.badge_flag === "FUTURED" ||
-        tournamentCard.badge.badge_flag === "REGISTRATION" ||
-        tournamentCard.badge.badge_flag === "REGISTRATION_CLOSED",
+      isLocked: fightsLocked,
     })),
   ]
 
   const finalIndex = fightsLinksPrev.findIndex((link) => link.title == "Финал")
   const fightsLinks: LinkInterface[] = [
     ...fightsLinksPrev.filter((link) => link !== fightsLinksPrev[finalIndex]),
-    fightsLinksPrev[finalIndex],
+    ...(finalIndex < 0 ? [] : [fightsLinksPrev[finalIndex]]),
   ]
 
-  if (tournamentCard.id === 10)
+  if (hasFourthRound || (!tournamentCard.path && tournamentCard.id === 10))
     fightsLinks.push({
-      href: `/tournaments/${tournamentCard.id}/fights/selectedtasks/`,
+      href: `${base}/fights/selectedtasks/`,
       title: `Задачи на 4-й бой`,
-      isLocked: false,
+      isLocked: hasFourthRound && fightsLocked,
     })
 
-  if (tournamentCard.id === 8)
+  if (!tournamentCard.path && tournamentCard.id === 8)
     fightsLinks.push({
-      href: `/tournaments/${tournamentCard.id}/fights/selectedtasks/`,
+      href: `${base}/fights/selectedtasks/`,
       title: `Задачи на 5-й бой`,
       isLocked: false,
     })
 
-
   const statsLinks: LinkInterface[] = [
     {
-      href: `/tournaments/${tournamentCard.id}/stats/problems`,
+      href: `${base}/stats/problems`,
       title: "Задачи",
       description: "Статистика по каждой задаче",
       isLocked: true,
     },
     {
-      href: `/tournaments/${tournamentCard.id}/stats/fights`,
+      href: `${base}/stats/fights`,
       title: "Бои",
       description: "Статистика по боям",
       isLocked: true,
     },
     {
-      href: `/tournaments/${tournamentCard.id}/stats/persons`,
+      href: `${base}/stats/persons`,
       title: "Участники",
       description: "Статистика по участникам",
       isLocked: true,
@@ -141,19 +141,19 @@ export default function TournamentsPageTabs({
 
   const applicationsLinks: LinkInterface[] = [
     {
-      href: `/tournaments/${tournamentCard.id}/applications/list`,
+      href: `${base}/applications/list`,
       title: "Заявки",
       description: "Заявки, отправленные участниками",
       isLocked: false,
     },
     {
-      href: `/tournaments/${tournamentCard.id}/applications/construction`,
+      href: `${base}/applications/construction`,
       title: "Конструктор",
       description: "Конструктор формы заявок",
       isLocked: false,
     },
     {
-      href: `/tournaments/${tournamentCard.id}/registration`,
+      href: `${base}/registration`,
       title: "Заполнить форму",
       description: "Если вы руководитель",
       isLocked: tournamentCard.badge.badge_flag !== "REGISTRATION",
@@ -162,13 +162,13 @@ export default function TournamentsPageTabs({
 
   const staffLinks: LinkInterface[] = [
     {
-      href: `/tournaments/${tournamentCard.id}/staff/management`,
+      href: `${base}/staff/management`,
       title: "Администраторы",
       description: "Выдачи прав администрации турнира",
       isLocked: true,
     },
     {
-      href: `/tournaments/${tournamentCard.id}/staff/jury`,
+      href: `${base}/staff/jury`,
       title: "Жюри",
       description: "Список жюри",
       isLocked: true,
@@ -177,13 +177,13 @@ export default function TournamentsPageTabs({
 
   const registrationLinks: LinkInterface[] = [
     {
-      href: `/tournaments/${tournamentCard.id}/registration`,
+      href: `${base}/registration`,
       title: "Заполнить форму",
       description: "Если вы руководитель",
       isLocked: tournamentCard.badge.badge_flag !== "REGISTRATION",
     },
     {
-      href: `/tournaments/${tournamentCard.id}/registration?jury=true`,
+      href: `${base}/registration?jury=true`,
       title: "Заполнить форму для жюри",
       description: "Если вы хотите судить турнир",
       isLocked: tournamentCard.badge.badge_flag !== "REGISTRATION",
@@ -194,16 +194,27 @@ export default function TournamentsPageTabs({
     <NavigationMenu.Root className="flex w-full justify-center rounded-lg p-1">
       <NavigationMenu.List className="bg-bg-alt text-text-main relative flex w-full flex-col rounded-2xl md:w-auto md:flex-row">
         <NavigationItem hasDescription={true} items={infoLinks} itemTitle="Информация" />
-        {isAdmin && (
+        {isAdmin && tournamentCard.path && (
+          <NavigationMenu.Item className="flex items-center">
+            <Link className="text-accent-primary p-3 font-medium" href={base + "/admin"}>
+              Админка
+            </Link>
+          </NavigationMenu.Item>
+        )}
+        {isAdmin && !tournamentCard.path && (
           <>
             <NavigationItem hasDescription={true} items={applicationsLinks} itemTitle="Заявки" />
             <NavigationItem hasDescription={true} items={staffLinks} itemTitle="Персонал" />
           </>
         )}
-        <NavigationItem hasDescription={false} items={resultsLinks} itemTitle="Результаты" />
+        <NavigationItem
+          hasDescription={false}
+          items={tournamentCard.path ? resultsLinks.filter((l) => !l.href.endsWith("/personal")) : resultsLinks}
+          itemTitle="Результаты"
+        />
         <NavigationItem hasDescription={false} items={fightsLinks} itemTitle="Бои" />
-        <NavigationItem hasDescription={true} items={statsLinks} itemTitle="Статистика" />
-        {tournamentCard.badge.badge_flag === "REGISTRATION" && !isAdmin && (
+        {!tournamentCard.path && <NavigationItem hasDescription={true} items={statsLinks} itemTitle="Статистика" />}
+        {!tournamentCard.path && tournamentCard.badge.badge_flag === "REGISTRATION" && !isAdmin && (
           // <NavigationItem hasDescription={true} items={registrationLinks} itemTitle="Регистрация на турнир" className={registrationTriggerClassName}/>
           <NavigationItem
             hasDescription={true}
@@ -213,7 +224,7 @@ export default function TournamentsPageTabs({
           />
 
           // <NavigationMenu.Item>
-          //   <Link className={registrationTriggerClassName} href={`/tournaments/${tournamentCard.id}/registration`}>
+          //   <Link className={registrationTriggerClassName} href={`${base}/registration`}>
           //     Регистрация на турнир
           //   </Link>
           // </NavigationMenu.Item>
@@ -294,7 +305,7 @@ function NavigationItem({
         <NavigationMenu.Content className={contentClassName}>
           <ul className="flex max-w-[400px] flex-col justify-center">
             {items.map((item) => (
-              <>
+              <React.Fragment key={item.href}>
                 {item && (
                   <li key={item.href} className="hover:bg-hover rounded-sm transition-colors">
                     <NavigationMenu.Link
@@ -319,7 +330,7 @@ function NavigationItem({
                     </NavigationMenu.Link>
                   </li>
                 )}
-              </>
+              </React.Fragment>
             ))}
           </ul>
         </NavigationMenu.Content>

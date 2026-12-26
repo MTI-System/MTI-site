@@ -40,9 +40,9 @@ export default async function Template({ children }: { children: ReactNode }) {
       </head>
 
       <StoreProvider
-        tt={cookiesStore.get("mtiyt_tournamentType")?.value ?? "ТЮФ"}
+        tt={cookiesStore.get("mtiyt_tournamentType")?.value ?? "1"}
         theme={cookiesStore.get("theme")?.value ?? "light"}
-        token={cookiesStore.get("mtiyt_auth_token")?.value ?? ""}
+        token=""
         tournamentTypes={tournamentTypes}
       >
         <ThemeUpdator />

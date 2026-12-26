@@ -9,8 +9,6 @@ import { cookies } from "next/headers"
 import ProblemsReduxProviderWrapper from "@/components/Redux/ProblemsReduxProvider"
 import { makeProblemsStoreServer } from "@/api/problems/serverStore"
 import { problemsApiServer } from "@/api/problems/serverApiInterface"
-import { makeAuthStoreServer } from "@/api/auth/serverStore"
-import { authApiServer } from "@/api/auth/serverApiInterface"
 import { tournamentsApiServer } from "@/api/tournaments/serverApiInterface"
 import { makeTournamentsStoreServer } from "@/api/tournaments/serverStore"
 import { TournamentCardInterface } from "@/types/TournamentsAPI"
@@ -88,20 +86,7 @@ export default async function Page({
     isUndefYear = true
   }
 
-  const token = (await cookies()).get("mtiyt_auth_token")?.value ?? ""
-  const authStore = makeAuthStoreServer()
-  const authPromise = authStore.dispatch(
-    authApiServer.endpoints.fetchPermissions.initiate({
-      token: token,
-    }),
-  )
-  const { data: userAuth, error: authError } = await authPromise
-
-  let isEditable = false
-  if (userAuth && userAuth.rights.length !== 0) {
-    isEditable = userAuth.rights.map((right) => right.right_flag == "MODERATE_PROBLEMS_" + tt).some((x) => x)
-  }
-
+  const isEditable = false
   const promise = !sp.tournament
     ? store.dispatch(problemsApiServer.endpoints.getProblems.initiate({ tournament: tt, year: Number(year) }))
     : store.dispatch(

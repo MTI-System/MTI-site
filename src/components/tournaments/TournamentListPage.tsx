@@ -1,7 +1,6 @@
 import { tournamentsApiServer } from "@/api/tournaments/serverApiInterface"
 import { makeTournamentsStoreServer } from "@/api/tournaments/serverStore"
-import { TournamentStateFlagsInterface, TournamentStateInterface } from "@/types/TournamentStateType"
-import { cookies } from "next/headers"
+import { TournamentStateFlagsInterface } from "@/types/TournamentStateType"
 import TournamentsStoreProvider from "@/components/Redux/TournamentsReduxProvider"
 import TournamentsSearchParams from "./TournamentsSearchParams"
 import { Suspense } from "react"
@@ -12,12 +11,14 @@ import { TournamentCardInterface } from "@/types/TournamentsAPI"
 import { Right } from "@/types/authApi"
 
 export default async function TournamentListPage({
+  additionalYears = [],
   sp,
   tournamentsCards,
   isOrganizator,
   rights,
   isNoRefresh,
 }: {
+  additionalYears?: number[]
   sp: { year: string; tt: string; page: string; state: TournamentStateFlagsInterface }
   tournamentsCards: TournamentCardInterface[] | null | undefined
   isOrganizator: boolean
@@ -40,12 +41,25 @@ export default async function TournamentListPage({
 
   const filteredTournaments =
     state === "all" ? tournamentsCards : tournamentsCards?.filter((t) => t.badge.badge_flag === state)
-  console.log("filteredTournaments", filteredTournaments)
+  const years = additionalYears.length
+    ? Array.from(new Set([...(possibleYears ?? []), ...additionalYears])).sort((a, b) => a - b)
+    : (possibleYears ?? [])
+  const states = [...(possibleStates ?? [])]
+  for (const t of tournamentsCards ?? []) {
+    const flag = t.badge.badge_flag
+    if (
+      t.path &&
+      (flag === "FUTURED" || flag === "PROCESSING" || flag === "ENDED" || flag === "REGISTRATION") &&
+      !states.some((s) => s.status_flag === flag)
+    ) {
+      states.push({ id: t.id, status_title: t.badge.badge_title, status_color: "#3849FF", status_flag: flag })
+    }
+  }
   return (
     <TournamentsStoreProvider>
       <TournamentsSearchParams searchParams={sp} isNoRefresh={isNoRefresh} />
       <div className="min-h-[70vh] shrink-0">
-        <TournamentsFilters availableStates={possibleStates ?? []} availableYears={possibleYears ?? []}>
+        <TournamentsFilters availableStates={states} availableYears={years}>
           <Suspense fallback={<Loading />}>
             <TournamentCardsSpinner
               tournamentsCards={filteredTournaments ?? []}

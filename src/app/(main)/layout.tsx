@@ -1,9 +1,6 @@
 import Footer from "@/components/main/Footer"
 import Header from "@/components/main/Header"
 import { ReactNode } from "react"
-import AuthReduxUpdator from "@/components/Redux/AuthReduxUpdator"
-import AuthProviderWrapper from "@/api/auth/ClientWrapper"
-import { Snowfall } from "react-snowfall"
 
 export default function MainLayout({ children }: { children: ReactNode }) {
   return (
@@ -15,10 +12,6 @@ export default function MainLayout({ children }: { children: ReactNode }) {
       <main className="bg-bg-main -z-2 min-h-[90%] px-2 pb-2 sm:px-8 sm:pb-8 lg:px-10 lg:pb-10" data-snowfall="ignore">
         {children}
       </main>
-
-      <AuthProviderWrapper>
-        <AuthReduxUpdator />
-      </AuthProviderWrapper>
 
       <Footer />
       {/*</SnowfallProvider>*/}

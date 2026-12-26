@@ -35,10 +35,10 @@ export function FightCard({
 }) {
   let jouries = [...cardData.jouries]
   // --------------DELETE LATER-------------
-  const roomNames = ["A", "B", "C", "D", "E", "F"]
+  const roomNames = ["А", "Б", "В", "Г", "Д", "Е"]
   if (tournamentId === 10 && cardData.id === 44) jouries.unshift(69)
   // ---------------------------------------
-  if ((cardData.teams?.length ?? 0) > 0) {
+  if (cardData.teams?.length) {
     return (
       <>
         <div className="bg-bg-alt border-border max-w-full rounded-2xl border px-7 py-4">
@@ -86,13 +86,11 @@ export function FightCard({
             )}
           </div>
 
-          {cardData?.teams && (
-            <div className="border-border mb-4 border-b pb-4 md:mb-5">
-              <div className="overflow-x-auto">
-                <FightTable teams={cardData?.teams} tournamentId={tournamentId} fightName={cardData.label ?? ""} />
-              </div>
+          <div className="border-border mb-4 border-b pb-4 md:mb-5">
+            <div className="overflow-x-auto">
+              <FightTable fight={cardData} tournamentId={tournamentId} />
             </div>
-          )}
+          </div>
 
           <h2 className="text-text-main mx-auto mt-5 mb-5 text-center text-2xl font-bold uppercase">jury</h2>
 
