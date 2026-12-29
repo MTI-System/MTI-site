@@ -1,7 +1,8 @@
+import { cache, type ReactNode } from "react"
 import { notFound, redirect } from "next/navigation"
 import { session } from "@/api/oidc/server"
 import { tournament } from "@/api/ypt/server"
-import { basePath, owns, problemName, type Group, type Kind, type Tournament } from "@/api/ypt/model"
+import { basePath, owns, problemName, type Kind } from "@/api/ypt/model"
 import { aboutBlocks, card, logs, problemCard, qualification, teamScore } from "@/api/ypt/adapters"
 import TournamentCard from "@/components/tournaments/TournamentCard"
 import TournamentsPageTabs from "@/components/tournamentPage/TournamentsPageTabs"
@@ -17,31 +18,42 @@ import { TournamentAbout } from "./TournamentAbout"
 import Link from "next/link"
 
 export type Route = { id: string; path?: string[] }
-export async function TournamentPage({ kind, route: { id, path = [] } }: { kind: Kind; route: Route }) {
+// The layout and the current tab share one request, including the initial render.
+const loadTournament = cache(async (kind: Kind, id: string) => {
   if (!/^\d+$/.test(id)) notFound()
-  const base = basePath(kind, id)
-  if (!path.length) redirect(base + "/info/about")
-  const [t, user] = await Promise.all([tournament(kind, id), session()])
+  const t = await tournament(kind, id)
   if (!t) notFound()
-  const owner = owns(user?.profile, t.globalID)
-  const tab = path.join("/")
-  if (tab === "admin") {
-    if (!owner) notFound()
-    return <Admin kind={kind} tournament={t} />
-  }
-  const data = card(kind, t)
   const fourthRound = t.fightGroups.find((group) => group.title === "4-й отборочный бой")
+  return { t, fourthRound }
+})
+
+export async function TournamentLayout({ kind, id, children }: { kind: Kind; id: string; children: ReactNode }) {
+  const [{ t, fourthRound }, user] = await Promise.all([loadTournament(kind, id), session()])
+  const owner = owns(user?.profile, t.globalID)
+  const data = card(kind, t)
   return (
     <>
       <div className="pt-5">
         <TournamentCard tournamentCard={data} isExtended isCreate={false} />
       </div>
       <TournamentsPageTabs tournamentCard={data} isAdmin={owner} hasFourthRound={!!fourthRound} />
-      <div className="bg-bg-alt text-text-main h-fit w-full rounded-2xl p-1">{content(t, base, tab, fourthRound)}</div>
+      <div className="bg-bg-alt text-text-main h-fit w-full rounded-2xl p-1">{children}</div>
     </>
   )
 }
-function content(t: Tournament, base: string, tab: string, fourthRound?: Group) {
+
+export async function TournamentAdmin({ kind, id }: { kind: Kind; id: string }) {
+  const [{ t }, user] = await Promise.all([loadTournament(kind, id), session()])
+  if (!owns(user?.profile, t.globalID)) notFound()
+  return <Admin kind={kind} tournament={t} />
+}
+
+export async function TournamentPage({ kind, route: { id, path = [] } }: { kind: Kind; route: Route }) {
+  const base = basePath(kind, id)
+  if (!path.length) redirect(base + "/info/about")
+  const { t, fourthRound } = await loadTournament(kind, id)
+  const tab = path.join("/")
+
   const heading = "mt-3 mb-5 w-full text-center text-2xl font-bold"
   if (tab === "info/about") return <TournamentAbout blocks={aboutBlocks(t.informationText?.trim() || t.description)} />
   if (tab === "info/problems")

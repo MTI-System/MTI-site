@@ -310,13 +310,8 @@ function NavigationItem({
                   <li key={item.href} className="hover:bg-hover rounded-sm transition-colors">
                     <NavigationMenu.Link
                       closeOnClick
-                      render={({ children }) => (
-                        <Link href={item.isLocked ? "" : item.href} className={linkCardClassName}>
-                          {children}
-                        </Link>
-                      )}
+                      render={<Link href={item.isLocked ? "" : item.href} className={linkCardClassName} />}
                     >
-                      {/* <Link href={item.isLocked ? "" : item.href} className={linkCardClassName}> */}
                       <div className="text-text-main flex items-center gap-2">
                         {item.isLocked && <MdLock />}
                         <div>
@@ -326,7 +321,6 @@ function NavigationItem({
                           )}
                         </div>
                       </div>
-                      {/* </Link> */}
                     </NavigationMenu.Link>
                   </li>
                 )}
