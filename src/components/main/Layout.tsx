@@ -1,7 +1,5 @@
 "use client"
-import cookies from "js-cookie"
-import { TOURNAMENT_TYPE_KEY_NAME } from "@/constants/CookieKeys"
-import { setTT } from "@/redux_stores/Global/SearchParamsSlice"
+import { TournamentTypeDialog } from "@/components/Redux/TournamentTypeSelector"
 import { useEffect, useRef, useTransition } from "react"
 import { setIsPending } from "@/redux_stores/Global/SystemSlice"
 import { ReactNode } from "react"
@@ -24,6 +22,7 @@ export default function LayoutComponent({ children }: { children: ReactNode }) {
         {/*/>*/}
 
         <InitRedux />
+        <TournamentTypeDialog />
 
         {children}
       </body>
@@ -35,13 +34,6 @@ function InitRedux() {
   const dispatch = useAppDispatch()
   const [isPending, startTransition] = useTransition()
   const mounted = useRef(false)
-  useEffect(() => {
-    const tt = cookies.get(TOURNAMENT_TYPE_KEY_NAME) ?? "1"
-    if (tt) {
-      dispatch(setTT(Number(tt)))
-    }
-  }, [dispatch])
-
   useEffect(() => {
     if (!mounted.current) {
       mounted.current = true

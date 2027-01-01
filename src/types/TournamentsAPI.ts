@@ -247,7 +247,7 @@ export const teamLogsSchema = z.object({
         .optional(),
       reported: z.array(ProblemSchema.nullable()),
       opposed: z.array(ProblemSchema.nullable()),
-      rejected: z.array(ProblemSchema.nullable()),
+      rejected: z.array(ProblemSchema.extend({ declineLabel: z.string().optional() }).nullable()),
       players: z.array(
         z.object({
           id: z.number(),

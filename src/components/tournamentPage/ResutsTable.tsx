@@ -28,11 +28,13 @@ export function ResultsGrid({
   isYNT = false,
   tournamentId,
   base,
+  diplomas,
 }: {
   table?: import("@/types/TournamentsAPI").TournamentResultsTableEntity
   isYNT?: boolean
   tournamentId?: number
   base: string
+  diplomas?: ReadonlyMap<number, React.ReactNode>
 }) {
   const trStyle = "font-medium bg-transparent"
   const maxScore = Math.max(...(table?.table_lines.map((l) => Math.max(...l.scores.map((s) => s.score))) ?? [0]))
@@ -132,10 +134,11 @@ export function ResultsGrid({
                 <tr key={idx}>
                   <td className={trStyle}>
                     <Link
-                      className="text-text-main hover:bg-hover text-md flex h-full w-full cursor-pointer flex-row px-8 py-2 font-medium sm:text-sm lg:text-lg"
+                      className="text-text-main hover:bg-hover text-md flex h-full w-full cursor-pointer flex-col px-8 py-2 font-medium sm:text-sm lg:text-lg"
                       href={`${base}/team/${line.team_id}`}
                     >
                       {line.team_name}
+                      {diplomas?.get(line.team_id)}
                     </Link>
                   </td>
                   {isYNT && (

@@ -19,9 +19,11 @@ export default async function FinalTable({ fightId, tournamentId }: { fightId: n
 export function FinalGrid({
   data,
   base,
+  diplomas,
 }: {
   data: Pick<import("@/types/TournamentsAPI").FightInformationInterface, "teams">
   base: string
+  diplomas?: ReadonlyMap<number, React.ReactNode>
 }) {
   const trStyle = "font-medium bg-transparent"
   let minScore = -1
@@ -34,7 +36,7 @@ export function FinalGrid({
   if (data.teams && data.teams.length === 0) return <></>
   return (
     <>
-      <h2 className="text-text-main w-full pb-3 pt-3 text-center text-2xl font-bold">Таблица финала</h2>
+      <h2 className="text-text-main w-full pt-3 pb-3 text-center text-2xl font-bold">Таблица финала</h2>
       {data.teams && data.teams.length > 0 ? (
         <div className="border-border mx-8 my-4 flex shrink-0 items-start justify-start overflow-x-auto rounded-2xl border">
           <table className="0 w-full overflow-hidden">
@@ -73,10 +75,11 @@ export function FinalGrid({
                 <tr key={idx}>
                   <td className={trStyle}>
                     <Link
-                      className="text-text-main hover:bg-hover text-md flex h-full w-full cursor-pointer flex-row px-10 py-2 font-medium sm:text-sm lg:text-lg"
+                      className="text-text-main hover:bg-hover text-md flex h-full w-full cursor-pointer flex-col px-10 py-2 font-medium sm:text-sm lg:text-lg"
                       href={`${base}/team/${team.id}`}
                     >
                       {team.name}
+                      {diplomas?.get(team.id)}
                     </Link>
                   </td>
 

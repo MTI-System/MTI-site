@@ -1,3 +1,4 @@
+import { stf } from "@/api/ypt/model"
 import { tournamentsApiServer } from "@/api/tournaments/serverApiInterface"
 import { makeTournamentsStoreServer } from "@/api/tournaments/serverStore"
 import { TournamentStateFlagsInterface } from "@/types/TournamentStateType"
@@ -32,12 +33,15 @@ export default async function TournamentListPage({
 
   const store = makeTournamentsStoreServer()
 
-  const { data: possibleYears } = await store.dispatch(
-    tournamentsApiServer.endpoints.getAvailableYears.initiate({ tt: Number(tt) }),
-  )
-  const { data: possibleStates } = await store.dispatch(
-    tournamentsApiServer.endpoints.getAvailableStates.initiate({ tt: Number(tt), year: Number(year) }),
-  )
+  const isStf = Number(tt) === stf.id
+  const { data: possibleYears } = isStf
+    ? { data: [] }
+    : await store.dispatch(tournamentsApiServer.endpoints.getAvailableYears.initiate({ tt: Number(tt) }))
+  const { data: possibleStates } = isStf
+    ? { data: [] }
+    : await store.dispatch(
+        tournamentsApiServer.endpoints.getAvailableStates.initiate({ tt: Number(tt), year: Number(year) }),
+      )
 
   const filteredTournaments =
     state === "all" ? tournamentsCards : tournamentsCards?.filter((t) => t.badge.badge_flag === state)

@@ -2,13 +2,18 @@ import type { TeamLogsInterface, TournamentCardInterface, TournamentResultsTable
 import type { ProblemInterface } from "@/types/problemAPI"
 import {
   basePath,
+  callLabels,
+  roomName,
   statuses,
+  tournamentType,
+  performers,
   teamPlayers,
   webLink,
   type Kind,
   type Problem,
   type Result,
   type Summary,
+  type TeamName,
   type Tournament,
 } from "./model"
 
@@ -66,7 +71,7 @@ export function card(kind: Kind, t: Summary | Tournament): TournamentCardInterfa
     title: t.title,
     description: cardDescription(t.description),
     year: t.year,
-    tournament_type: 1,
+    tournament_type: tournamentType(kind),
     main_image: webLink(t.bannerImageUrl) ?? "",
     tournament_logo: webLink(t.logoImageUrl) ?? "",
     location: { id: 0, location_text: t.location || "Местоположение неизвестно" },
@@ -81,25 +86,25 @@ export function card(kind: Kind, t: Summary | Tournament): TournamentCardInterfa
 export function mergeCards(legacy: TournamentCardInterface[], incoming: TournamentCardInterface[], year: number) {
   return [...incoming.filter((t) => t.year === year), ...legacy.filter((t) => ![6, 10, 21, 24].includes(t.id))]
 }
-export function problemCard(p: Problem): ProblemInterface {
+export function problemCard(kind: Kind, p: Problem): ProblemInterface {
   return {
     id: Number(p.problemID),
     year: p.year,
     global_number: p.problemNumber,
     local_number: p.problemNumber,
-    tournament_type: 1,
+    tournament_type: tournamentType(kind),
     problem_translations: [{ id: Number(p.problemID), problem_name: p.title, problem_text: p.text, problem_by: "" }],
     problem_sections: [],
     materials: [],
     sciences: [],
   }
 }
-export function logs(t: Tournament): TeamLogsInterface {
+export function logs(kind: Kind, t: Tournament, teamName: TeamName): TeamLogsInterface {
   return {
     teams: t.teams.map((team) => {
       const players = teamPlayers(team)
       const log: TeamLogsInterface["teams"][number] = {
-        team: { id: Number(team.id), name: team.title, players: players.map((p) => ({ ...p, id: Number(p.id) })) },
+        team: { id: Number(team.id), name: teamName(team), players: players.map((p) => ({ ...p, id: Number(p.id) })) },
         reported: [],
         opposed: [],
         rejected: [],
@@ -112,33 +117,45 @@ export function logs(t: Tournament): TeamLogsInterface {
         })),
       }
       for (const group of t.fightGroups)
-        for (const fight of group.fights)
+        for (const [roomIndex, fight] of group.fights.entries())
           for (const action of fight.actions) {
             for (const call of action.problemCalls) {
-              if (call.callResult === "DECLINED" && call.reporterTeam.id === team.id)
-                log.rejected.push(problemCard(call.calledProblem))
+              if (call.callResult === "ACCEPTED" || call.reporterTeam.id !== team.id) continue
+              const problem = problemCard(kind, call.calledProblem)
+              if (call.callResult === "DECLINED") {
+                log.rejected.push(problem)
+                continue
+              }
+              const label = callLabels[call.callResult]
+              log.rejected.push({
+                ...problem,
+                declineLabel:
+                  call.callResult === "DECLINED_FIGHT" ? `${label} · ${group.title} · ${roomName(roomIndex)}` : label,
+              })
             }
             for (const line of action.performances) {
               if (line.team?.id !== team.id || line.teamRole === "SPECTATOR") continue
-              if (action.problem && line.teamRole === "REPORTER") log.reported.push(problemCard(action.problem))
-              if (action.problem && line.teamRole === "OPPONENT") log.opposed.push(problemCard(action.problem))
-              const player = log.players.find((p) => String(p.id) === line.player?.id)
-              player?.fights.push({
-                fight_id: Number(fight.id),
-                fight_container_title: group.title,
-                role: line.teamRole,
-              })
+              if (action.problem && line.teamRole === "REPORTER") log.reported.push(problemCard(kind, action.problem))
+              if (action.problem && line.teamRole === "OPPONENT") log.opposed.push(problemCard(kind, action.problem))
+              for (const participant of performers(line)) {
+                const player = log.players.find((p) => String(p.id) === participant.id)
+                player?.fights.push({
+                  fight_id: Number(fight.id),
+                  fight_container_title: group.title,
+                  role: line.teamRole,
+                })
+              }
             }
           }
       return log
     }),
   }
 }
-export function qualification(t: Tournament): TournamentResultsTableEntity {
+export function qualification(t: Tournament, teamName: TeamName): TournamentResultsTableEntity {
   return {
     table_lines: t.qualificationStageResults.map((row) => ({
       team_id: Number(row.team.id),
-      team_name: row.team.title,
+      team_name: teamName(row.team),
       isOutsideScore: row.team.isOutsideScore,
       is_unknown_team: false,
       resultScore: row.resultScore,
@@ -151,10 +168,10 @@ export function qualification(t: Tournament): TournamentResultsTableEntity {
     })),
   }
 }
-export function teamScore(r: Result) {
+export function teamScore(r: Result, teamName: TeamName) {
   return {
     id: Number(r.team.id),
-    name: r.team.title,
+    name: teamName(r.team),
     score: r.fightResultScore,
     coefficient: r.reporterCoefficient,
     reporterScore: r.reporterScore,

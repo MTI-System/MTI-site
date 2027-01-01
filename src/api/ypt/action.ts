@@ -10,7 +10,7 @@ export async function save(kind: Kind, id: string, op: Operation, variables: Rec
     if (!user || !Object.hasOwn(modules, kind)) return { error: "Войдите в систему заново" }
     const operations = mutations(kind)
     if (!Object.hasOwn(operations, op) || !operations[op]) return { error: "Операция недоступна" }
-    const teamOperation = op === "removeTeam" || op === "updateTeam"
+    const teamOperation = op === "removeTeam" || op === "updateTeam" || op === "teamResult"
     if (op === "create") {
       if (!canCreate(user.profile)) return { error: "Нет прав на создание турнира" }
     } else {

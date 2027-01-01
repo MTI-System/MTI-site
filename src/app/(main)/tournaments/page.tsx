@@ -1,6 +1,6 @@
 import { summaries } from "@/api/ypt/server"
 import { card, mergeCards } from "@/api/ypt/adapters"
-import { canCreate, names } from "@/api/ypt/model"
+import { canCreate, kindsForType, names, stf } from "@/api/ypt/model"
 import { session } from "@/api/oidc/server"
 import Link from "next/link"
 import type { Metadata } from "next"
@@ -62,14 +62,17 @@ export default async function TournamentsPage({
     sp.tt = (await cookies()).get("mtiyt_tournamentType")?.value ?? "1"
   }
   const store = makeTournamentsStoreServer()
-  const promise = store.dispatch(
-    tournamentsApiServer.endpoints.getTournamentCards.initiate({ tt: Number(sp.tt), year: Number(sp.year) }),
-  )
+  const isStf = Number(sp.tt) === stf.id
+  const promise = isStf
+    ? { data: [] }
+    : store.dispatch(
+        tournamentsApiServer.endpoints.getTournamentCards.initiate({ tt: Number(sp.tt), year: Number(sp.year) }),
+      )
   const [{ data: legacy }, user, lists] = await Promise.all([
     promise,
     session(),
     Promise.all(
-      (Number(sp.tt) === 1 ? (["siberian-ypt", "bobr-trophy-ypt"] as const) : []).map(async (kind) => {
+      kindsForType(Number(sp.tt)).map(async (kind) => {
         try {
           return { cards: (await summaries(kind)).map((t) => card(kind, t)) }
         } catch {
@@ -84,7 +87,10 @@ export default async function TournamentsPage({
     <>
       {canCreate(user?.profile) && (
         <div className="flex justify-end pt-4">
-          <Link className="bg-accent-primary rounded-xl px-5 py-3 font-medium text-white" href="/tournaments/create">
+          <Link
+            className="bg-accent-primary rounded-xl px-5 py-3 font-medium text-white"
+            href={isStf ? `/tournaments/create?tt=${stf.id}` : "/tournaments/create"}
+          >
             Создать турнир
           </Link>
         </div>

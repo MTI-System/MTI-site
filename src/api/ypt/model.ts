@@ -1,6 +1,14 @@
-export const modules = { "siberian-ypt": "SiberianYpt", "bobr-trophy-ypt": "BobrTrophyYpt" } as const
+export const stf = { id: 3, name: "СТФ", longName: "Студенческий турнир физиков", color: "#9333ea" }
+export const modules = {
+  "siberian-ypt": "SiberianYpt",
+  "bobr-trophy-ypt": "BobrTrophyYpt",
+  "russian-spt": "RussianSpt",
+} as const
 export type Kind = keyof typeof modules
-export const names = { "siberian-ypt": "Сибирский ТЮФ", "bobr-trophy-ypt": "Кубок Бобра" }
+export const names = { "siberian-ypt": "Сибирский ТЮФ", "bobr-trophy-ypt": "Кубок Бобра", "russian-spt": "ВСТФ" }
+export const tournamentType = (kind: Kind) => (kind === "russian-spt" ? stf.id : 1)
+export const kindsForType = (tt: number) =>
+  (Object.keys(modules) as Kind[]).filter((kind) => tournamentType(kind) === tt)
 export const statuses = {
   DRAFT: "Черновик",
   PLANNED: "Запланирован",
@@ -42,6 +50,12 @@ export type Juror = Participant & { orderNumber: number; juryRole: keyof typeof 
 export const canScore = (j: Juror) => j.juryRole === "JURY" || j.juryRole === "JURY_HOST"
 export type Problem = { problemID: string; problemNumber: number; title: string; text: string; year: number }
 export type TeamRef = { id: string; title: string }
+export const degreeLabels = {
+  FIRST_DEGREE: "1-я степень",
+  SECOND_DEGREE: "2-я степень",
+  THIRD_DEGREE: "3-я степень",
+}
+export type DiplomaDegree = keyof typeof degreeLabels
 export type TeamLocation = { country: string; city: string; educationalInstitution: string | null }
 export type Team = TeamRef & {
   locations: TeamLocation[]
@@ -49,16 +63,38 @@ export type Team = TeamRef & {
   status: "DELETED" | "ACTIVE"
   problems?: Problem[]
   isOutsideScore?: boolean
+  tournamentResult?: DiplomaDegree | null
 }
+export type TeamName = (team: TeamRef) => string
+
+export function teamTableTitles(kind: Kind, teams: Team[]) {
+  if (kind !== "russian-spt") return new Map(teams.map((team) => [team.id, team.title]))
+
+  const titles = new Map<string, string>()
+  for (const { id, title, locations } of teams) {
+    const institutions = new Set(locations.map((location) => location.educationalInstitution?.trim()).filter(Boolean))
+    titles.set(id, institutions.size ? `${title} (${[...institutions].join(", ")})` : title)
+  }
+  return titles
+}
+
 export const teamPlayers = (team: Team) =>
   team.members.flatMap(({ user, role }) => (role === "PLAYER" || role === "RESERVE" ? [user] : []))
 export type Performance = {
   id: string
   alertMessage: string | null
-  player: Participant | null
+  player?: Participant | null
+  players?: Participant[]
   team: TeamRef | null
   teamRole: Role
   scores: { jury: { id: string }; score: number }[]
+}
+export const performers = (p: Performance) => p.players ?? (p.player ? [p.player] : [])
+export const callLabels = {
+  ACCEPTED: "Принято",
+  DECLINED: "Отказ",
+  DECLINED_GLOBAL: "Отказ на турнир",
+  DECLINED_FIGHT: "Отказ на бой",
 }
 export type Action = {
   id: string
@@ -66,7 +102,7 @@ export type Action = {
   performances: Performance[]
   problemCalls: {
     calledProblem: Problem
-    callResult: "ACCEPTED" | "DECLINED"
+    callResult: keyof typeof callLabels
     reporterTeam: TeamRef
     opponentTeam: TeamRef
   }[]
@@ -137,6 +173,11 @@ export const jurorLabel = (j: Juror) => `${j.orderNumber}. ${fullName(j)} · ${j
 export const problemName = (p: Problem) => `${p.problemNumber}. ${p.title}`
 export function webLink(url?: string | null) {
   return url && /^https?:\/\//i.test(url) ? url : undefined
+}
+
+export function roomName(index: number) {
+  const letters = ["А", "Б", "В", "Г", "Д", "Е", "Ж"]
+  return "Комната " + (letters[index] ?? index + 1)
 }
 
 export function fightTime(value: string) {

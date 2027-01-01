@@ -2,7 +2,16 @@ import { cache, type ReactNode } from "react"
 import { notFound, redirect } from "next/navigation"
 import { session } from "@/api/oidc/server"
 import { tournament } from "@/api/ypt/server"
-import { basePath, owns, problemName, type Kind } from "@/api/ypt/model"
+import {
+  basePath,
+  degreeLabels,
+  owns,
+  problemName,
+  teamTableTitles,
+  type DiplomaDegree,
+  type Kind,
+  type TeamName,
+} from "@/api/ypt/model"
 import { aboutBlocks, card, logs, problemCard, qualification, teamScore } from "@/api/ypt/adapters"
 import TournamentCard from "@/components/tournaments/TournamentCard"
 import TournamentsPageTabs from "@/components/tournamentPage/TournamentsPageTabs"
@@ -18,6 +27,11 @@ import { TournamentAbout } from "./TournamentAbout"
 import Link from "next/link"
 
 export type Route = { id: string; path?: string[] }
+const degreeColors: Record<DiplomaDegree, string> = {
+  FIRST_DEGREE: "text-[#956900] dark:text-[#ffd24d]",
+  SECOND_DEGREE: "text-[#687381] dark:text-[#c4ccd7]",
+  THIRD_DEGREE: "text-[#a45120] dark:text-[#e79b68]",
+}
 // The layout and the current tab share one request, including the initial render.
 const loadTournament = cache(async (kind: Kind, id: string) => {
   if (!/^\d+$/.test(id)) notFound()
@@ -36,7 +50,11 @@ export async function TournamentLayout({ kind, id, children }: { kind: Kind; id:
       <div className="pt-5">
         <TournamentCard tournamentCard={data} isExtended isCreate={false} />
       </div>
-      <TournamentsPageTabs tournamentCard={data} isAdmin={owner} hasFourthRound={!!fourthRound} />
+      <TournamentsPageTabs
+        tournamentCard={data}
+        isAdmin={owner}
+        hasFourthRound={kind !== "russian-spt" && !!fourthRound}
+      />
       <div className="bg-bg-alt text-text-main h-fit w-full rounded-2xl p-1">{children}</div>
     </>
   )
@@ -64,7 +82,7 @@ export async function TournamentPage({ kind, route: { id, path = [] } }: { kind:
           {[...t.problems]
             .sort((a, b) => a.problemNumber - b.problemNumber)
             .map((p) => (
-              <ProblemCard key={p.problemID} standalone problem={problemCard(p)} isEditable={false} />
+              <ProblemCard key={p.problemID} standalone problem={problemCard(kind, p)} isEditable={false} />
             ))}
           {!t.problems.length && <p className="p-5 text-center">Пока нет задач</p>}
         </div>
@@ -108,11 +126,29 @@ export async function TournamentPage({ kind, route: { id, path = [] } }: { kind:
       </>
     )
   }
-  if (tab === "results/team")
+  const titles = teamTableTitles(kind, t.teams)
+  const teamName: TeamName = (team) => titles.get(team.id) ?? team.title
+  if (tab === "results/team") {
+    const diplomas = new Map<number, ReactNode>()
+    if (kind === "russian-spt") {
+      for (const { id, tournamentResult } of t.teams) {
+        if (!tournamentResult) continue
+        diplomas.set(
+          Number(id),
+          <span className={`text-sm font-bold whitespace-nowrap ${degreeColors[tournamentResult]}`}>
+            {degreeLabels[tournamentResult]}
+          </span>,
+        )
+      }
+    }
     return (
       <>
-        <FinalGrid base={base} data={{ teams: t.finalStageResults.map((row) => teamScore(row.finalFightResult)) }} />
-        <ResultsGrid base={base} table={qualification(t)} />
+        <FinalGrid
+          base={base}
+          diplomas={diplomas}
+          data={{ teams: t.finalStageResults.map((row) => teamScore(row.finalFightResult, teamName)) }}
+        />
+        <ResultsGrid base={base} table={qualification(t, teamName)} diplomas={diplomas} />
         <Link href={"/scoring-rules/"} className="inline-block">
           <div className="text-text-main hover:text-text-hover flex cursor-pointer items-center gap-2 px-5 py-4 font-bold transition-colors">
             <p className="">Прочитать про корректность подсчета результатов</p>
@@ -139,10 +175,11 @@ export async function TournamentPage({ kind, route: { id, path = [] } }: { kind:
         </Link>
       </>
     )
+  }
   if (tab === "results/teamlogs")
     return (
       <TeamLogsList
-        logs={logs(t)}
+        logs={logs(kind, t, teamName)}
         fightsList={t.fightGroups.map((g) => ({ id: Number(g.id), name: g.title }))}
         isYNT={false}
       />
@@ -156,11 +193,11 @@ export async function TournamentPage({ kind, route: { id, path = [] } }: { kind:
           {assignments.map(({ team, reportedProblem }) => (
             <section key={team.id} className="border-border grid rounded-2xl border md:grid-cols-[30%_1fr]">
               <h2 className="border-border flex items-center justify-center border-b p-4 text-center text-xl font-medium wrap-anywhere md:border-r md:border-b-0">
-                {team.title}
+                {teamName(team)}
               </h2>
               <div className="min-w-0 p-4 wrap-anywhere">
                 {reportedProblem ? (
-                  <ProblemCardContent standalone problem={problemCard(reportedProblem)} isEditable={false} />
+                  <ProblemCardContent standalone problem={problemCard(kind, reportedProblem)} isEditable={false} />
                 ) : (
                   <p>Задача пока не выбрана</p>
                 )}
@@ -176,8 +213,8 @@ export async function TournamentPage({ kind, route: { id, path = [] } }: { kind:
     return (
       <FightNavigation
         schedule={{
-          team: <Schedule groups={t.fightGroups} base={base} />,
-          jury: <Schedule groups={t.fightGroups} base={base} jury />,
+          team: <Schedule teamName={teamName} groups={t.fightGroups} base={base} />,
+          jury: <Schedule teamName={teamName} groups={t.fightGroups} base={base} jury />,
         }}
       />
     )
@@ -187,14 +224,14 @@ export async function TournamentPage({ kind, route: { id, path = [] } }: { kind:
       <div className="flex flex-col gap-4">
         <h1 className={heading}>{group.title}</h1>
         {group.fights.map((f, i) => (
-          <FightCard key={f.id} fight={f} index={i} base={base} />
+          <FightCard teamName={teamName} key={f.id} fight={f} index={i} base={base} />
         ))}
         {!group.fights.length && <p className="pb-6 text-center">Бои ещё не назначены</p>}
       </div>
     )
   for (const g of t.fightGroups) {
     const i = g.fights.findIndex((f) => tab === "fights/fight/" + f.id)
-    if (i >= 0) return <FightCard fight={g.fights[i]} index={i} base={base} details />
+    if (i >= 0) return <FightCard teamName={teamName} fight={g.fights[i]} index={i} base={base} details />
   }
   notFound()
 }

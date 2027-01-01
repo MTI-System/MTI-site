@@ -1,7 +1,10 @@
 import Link from "next/link"
 import {
   canScore,
+  performers,
+  callLabels,
   fightTime,
+  roomName,
   fullName,
   jurorLabel,
   problemName,
@@ -9,16 +12,12 @@ import {
   roles,
   type Fight,
   type Group,
+  type TeamName,
 } from "@/api/ypt/model"
 import { FightGrid } from "@/components/tournaments/FightTable"
 import { teamScore } from "@/api/ypt/adapters"
 import { ActionPanels } from "./ActionPanels"
 import { JuryRoster } from "./JuryRoster"
-
-function roomName(index: number) {
-  const letters = ["А", "Б", "В", "Г", "Д", "Е", "Ж"]
-  return "Комната " + (letters[index] ?? "-")
-}
 
 function ScheduleStart({ fights }: { fights: Fight[] }) {
   const start = fights[0]?.startTime
@@ -100,7 +99,17 @@ function Room({
     </div>
   )
 }
-export function Schedule({ groups, base, jury = false }: { groups: Group[]; base: string; jury?: boolean }) {
+export function Schedule({
+  groups,
+  base,
+  teamName,
+  jury = false,
+}: {
+  groups: Group[]
+  teamName: TeamName
+  base: string
+  jury?: boolean
+}) {
   return (
     <div className="text-text-main flex w-full flex-col gap-2.5">
       {groups
@@ -127,8 +136,8 @@ export function Schedule({ groups, base, jury = false }: { groups: Group[]; base
                     </div>
                   ) : (
                     f.teams.map((team) => (
-                      <div className="border-border border-t p-2 text-center" key={team.id}>
-                        {team.title}
+                      <div className="border-border border-t p-2 text-center wrap-anywhere" key={team.id}>
+                        {teamName(team)}
                       </div>
                     ))
                   )}
@@ -143,11 +152,13 @@ export function Schedule({ groups, base, jury = false }: { groups: Group[]; base
 }
 export function FightCard({
   fight: f,
+  teamName,
   base,
   index,
   details = false,
 }: {
   fight: Fight
+  teamName: TeamName
   base: string
   index: number
   details?: boolean
@@ -157,9 +168,9 @@ export function FightCard({
       <Room fight={f} index={index} base={base} detailsLink={!details} />
       <div className="overflow-x-auto">
         {f.fightResults.length ? (
-          <FightGrid teams={f.fightResults.map(teamScore)} />
+          <FightGrid teams={f.fightResults.map((result) => teamScore(result, teamName))} />
         ) : (
-          <p className="text-center">{f.teams.map((t) => t.title).join(" · ") || "Команды ещё не назначены"}</p>
+          <p className="text-center">{f.teams.map(teamName).join(" · ") || "Команды ещё не назначены"}</p>
         )}
       </div>
       {details && (
@@ -177,18 +188,18 @@ export function FightCard({
               </h3>
               {a.problemCalls.map((call, i) => (
                 <p key={i} className="text-text-alt text-center">
-                  {problemName(call.calledProblem)} · {call.callResult === "ACCEPTED" ? "Принято" : "Отказ"}
+                  {problemName(call.calledProblem)} · {callLabels[call.callResult]}
                 </p>
               ))}
               <div className="mt-5 flex flex-wrap justify-center gap-4">
                 {a.performances.map((p) => (
                   <div key={p.id} className="border-border flex-1 rounded-2xl border p-5 text-center">
                     <p className="text-text-alt uppercase">{roles[p.teamRole]}</p>
-                    <h4 className="text-xl font-medium">{p.team?.title}</h4>
+                    <h4 className="text-xl font-medium wrap-anywhere">{p.team && teamName(p.team)}</h4>
                     {p.alertMessage ? (
                       <p className="text-accent-warning font-bold wrap-anywhere">{p.alertMessage}</p>
                     ) : (
-                      <p>{p.player && fullName(p.player)}</p>
+                      <p>{performers(p).map(fullName).join(", ")}</p>
                     )}
                     {f.jury.filter(canScore).map((j) => {
                       const score = p.scores.find((s) => s.jury.id === j.id)

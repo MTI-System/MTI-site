@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { LuPlus } from "react-icons/lu"
 import headerStyle from "@/styles/components/sections/app/header.module.css"
-import { roles, webLink, type Group, type Role, type Tournament } from "@/api/ypt/model"
+import { roles, teamTableTitles, webLink, type Group, type Kind, type Role, type Tournament } from "@/api/ypt/model"
 import { form, type Submit } from "./forms"
 import s from "./admin.module.css"
 
 type Props = {
+  kind: Kind
   groups: Group[]
   tournament: Pick<Tournament, "title" | "teams" | "logoImageUrl">
   slots: Role[]
@@ -146,7 +147,18 @@ function DrawLogos({ tournament }: Pick<Props, "tournament">) {
   )
 }
 
-function DrawForm({ groups, tournament, slots, assigned, locked, submit, expanded, toggle, feedback }: FormProps) {
+function DrawForm({
+  kind,
+  groups,
+  tournament,
+  slots,
+  assigned,
+  locked,
+  submit,
+  expanded,
+  toggle,
+  feedback,
+}: FormProps) {
   const { teams } = tournament
   const saved = groups.flatMap((g) => g.fights.flatMap((f) => f.drawNumbers.map((n) => ({ ...n, fightID: f.id }))))
   const numbers = [...new Set(saved.map((n) => n.number))].sort((a, b) => a - b)
@@ -159,7 +171,7 @@ function DrawForm({ groups, tournament, slots, assigned, locked, submit, expande
   )
   const [active, setActive] = useState<number>()
   const used = new Set(Object.values(selected).filter(Boolean))
-  const titles = new Map(teams.map((team) => [team.id, team.title]))
+  const titles = teamTableTitles(kind, teams)
   const complete = numbers.length > 0 && numbers.every((n) => titles.has(selected[n])) && used.size === numbers.length
   const unchanged =
     saved.length > 0 && Object.keys({ ...initial, ...grid }).every((key) => (grid[key] ?? "") === (initial[key] ?? ""))
@@ -293,7 +305,7 @@ function DrawForm({ groups, tournament, slots, assigned, locked, submit, expande
                                 value={team.id}
                                 disabled={used.has(team.id) && selected[n] !== team.id}
                               >
-                                {team.title}
+                                {titles.get(team.id)}
                               </option>
                             ))}
                           </select>

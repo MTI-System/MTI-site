@@ -6,6 +6,9 @@ import { save } from "@/api/ypt/action"
 import { form, text, type Submit, type EditorProps } from "./forms"
 import {
   names,
+  degreeLabels,
+  tournamentType,
+  performers,
   basePath,
   statuses,
   userRoles,
@@ -72,7 +75,7 @@ function useSave(kind: Kind, source?: Tournament) {
     }
     if (op === "create" || op === "remove") {
       setWrite({ message: "Сохранено" })
-      router.replace(op === "create" ? basePath(kind, result.id) + "/admin" : "/tournaments?tt=1")
+      router.replace(op === "create" ? basePath(kind, result.id) + "/admin" : `/tournaments?tt=${tournamentType(kind)}`)
       return
     }
     reset?.reset()
@@ -100,12 +103,12 @@ function useSave(kind: Kind, source?: Tournament) {
   )
   return { submit, pending, feedback, updated: snapshot && snapshot.source === source ? snapshot.updated : undefined }
 }
-export function Create({ defaultYear }: { defaultYear: number }) {
-  const [kind, setKind] = useState<Kind>("siberian-ypt")
+export function Create({ defaultYear, initialKind }: { defaultYear: number; initialKind: Kind }) {
+  const [kind, setKind] = useState<Kind>(initialKind)
   const { submit, pending, feedback } = useSave(kind)
   return (
     <div className={s.root} style={{ maxWidth: "52rem" }}>
-      <Link href="/tournaments?tt=1">← Все турниры</Link>
+      <Link href={`/tournaments?tt=${tournamentType(kind)}`}>← Все турниры</Link>
       <h1>Новый турнир</h1>
       {feedback}
       <section>
@@ -444,6 +447,34 @@ function TeamEditor({ kind, t, team, submit }: EditorProps & { team: Team }) {
   )
 }
 
+function DiplomaEditor({ team, submit }: { team: Team; submit: Submit }) {
+  const saved = team.tournamentResult ?? ""
+  const [degree, setDegree] = useState<string>(saved)
+  return (
+    <details className="mt-3">
+      <summary>Диплом · {saved ? degreeLabels[saved] : "Без степени"}</summary>
+      <form
+        onSubmit={form(() => submit("teamResult", { teamInTournamentID: team.id, tournamentResult: degree || null }))}
+      >
+        <label>
+          Степень диплома
+          <select value={degree} onChange={(event) => setDegree(event.target.value)}>
+            <option value="">Без степени</option>
+            {Object.entries(degreeLabels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="submit" disabled={degree === saved}>
+          Сохранить степень
+        </button>
+      </form>
+    </details>
+  )
+}
+
 function Teams({ kind, t, submit }: EditorProps) {
   const assigned = new Set(t.fightGroups.flatMap((g) => g.fights.flatMap((f) => f.teams.map((x) => x.id))))
   return (
@@ -519,6 +550,7 @@ function Teams({ kind, t, submit }: EditorProps) {
             {team.isOutsideScore && <p>Вне зачёта</p>}
             {team.problems && <p>Задачи · {team.problems.map((p) => p.problemNumber).join(", ") || "не выбраны"}</p>}
             <TeamEditor kind={kind} t={t} team={team} submit={submit} />
+            {kind === "russian-spt" && <DiplomaEditor key={team.tournamentResult} team={team} submit={submit} />}
           </div>
         ))}
       </section>
@@ -590,7 +622,7 @@ function People({ t, submit }: EditorProps) {
     t.fightGroups.flatMap((g) =>
       g.fights.flatMap((f) => [
         ...f.jury.map((j) => j.id),
-        ...f.actions.flatMap((a) => a.performances.map((p) => p.player?.id)),
+        ...f.actions.flatMap((a) => a.performances.flatMap(performers).map((player) => player.id)),
       ]),
     ),
   )

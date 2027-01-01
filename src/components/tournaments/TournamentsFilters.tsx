@@ -1,5 +1,5 @@
 "use client"
-import ColoredTType from "@/components/ui/ColoredTType"
+import { CurrentTournamentType } from "@/components/ui/ColoredTType"
 import { useAppSelector } from "@/redux_stores/Global/tournamentTypeRedixStore"
 import ShareButton from "@/components/problems/ShareButton"
 import { YearFilter } from "@/components/problems/ProblemsFilter"
@@ -20,8 +20,6 @@ export default function TournamentsFilters({
   availableYears: number[]
   availableStates: TournamentStateInterface[]
 }) {
-  const availableTournamentTypes = useAppSelector((state) => state.searchParams.availableTournamentTypes) ?? []
-  const tt = useAppSelector((state) => state.searchParams.tt)
   const dispatch = useTournamentsDispatch()
   const state = useTournamentsSelector((state) => state.tournamentsPageFilters.state)
   const year = useTournamentsSelector((state) => state.tournamentsPageFilters.year)
@@ -32,11 +30,7 @@ export default function TournamentsFilters({
         <div className="flex h-fit w-full flex-col content-center items-center gap-5 pt-2 md:flex-row">
           <div className="flex flex-row gap-5">
             <p className="text-text-main text-4xl font-bold">Турниры</p>
-            <ColoredTType
-              ttName={availableTournamentTypes.find((t) => t.id === tt)?.name ?? "ТЮФ"}
-              ttColor={availableTournamentTypes.find((t) => t.id === tt)?.color ?? "#000000"}
-              className="text-text-main text-4xl font-bold"
-            />
+            <CurrentTournamentType className="text-text-main text-4xl font-bold" />
           </div>
           <div className="flex w-full flex-col justify-between gap-2 md:flex-row">
             <div className="flex w-full flex-col gap-2 md:flex-row">

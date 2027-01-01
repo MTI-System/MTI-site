@@ -2,6 +2,9 @@
 import { useState, type ReactNode } from "react"
 import {
   canScore,
+  performers,
+  type Performance,
+  type Participant,
   fightTime,
   firstAction,
   roleOrder,
@@ -71,6 +74,7 @@ export function Draw({ kind, t, submit, feedback }: EditorProps & { feedback: Re
       </section>
       {!!fights.length && (
         <DrawTable
+          kind={kind}
           feedback={feedback}
           groups={qualifiers}
           tournament={t}
@@ -295,6 +299,98 @@ function TeamAlert({ fight, team, saved, submit }: { fight: Fight; team: TeamRef
   )
 }
 
+function PlayerEditor({
+  performance,
+  players,
+  kind,
+  submit,
+}: Pick<EditorProps, "kind" | "submit"> & {
+  performance: Performance
+  players: Participant[]
+}) {
+  const saved = performers(performance)
+  const pair = kind === "russian-spt" && performance.teamRole === "REPORTER"
+  const [selected, setSelected] = useState(saved.map((p) => p.id))
+  return (
+    <form
+      onSubmit={form(() => {
+        const ids = selected.filter(Boolean)
+        submit("player", {
+          performanceID: performance.id,
+          ...(kind === "russian-spt" ? { playerIDs: ids } : { playerID: ids[0] }),
+        })
+      })}
+    >
+      {(pair ? [0, 1] : [0]).map((i) => (
+        <select
+          key={i}
+          aria-label={i ? "Второй докладчик" : "Выступающий"}
+          required={i === 0}
+          value={selected[i] ?? ""}
+          onChange={(e) => {
+            const next = [...selected]
+            next[i] = e.target.value
+            setSelected(next)
+          }}
+        >
+          <option value="">{i ? "Без второго докладчика" : "Выберите игрока"}</option>
+          {players.map((x) => (
+            <option key={x.id} value={x.id} disabled={x.id === selected[1 - i]}>
+              {fullName(x)}
+            </option>
+          ))}
+        </select>
+      ))}
+      <button type="submit">{pair ? "Назначить докладчиков" : "Назначить игрока"}</button>
+    </form>
+  )
+}
+
+function FightOrder({ fight, submit }: { fight: Fight; submit: Submit }) {
+  // The server adapter sorts teams by role in the first action.
+  const [order, setOrder] = useState(fight.teams.map((team) => team.id))
+  const locked = fight.actions.some(
+    (a) => a.problem || a.problemCalls.length || a.performances.some((p) => performers(p).length || p.scores.length),
+  )
+  if (!fight.actions.length || order.length < 3 || locked) return null
+  return (
+    <section>
+      <h2>Порядок команд в первом действии</h2>
+      <form
+        onSubmit={form(() =>
+          submit("order", {
+            fightID: fight.id,
+            teams: order.map((teamID, i) => ({ teamID, role: roleOrder[i] })),
+          }),
+        )}
+      >
+        {order.map((id, i) => (
+          <label key={roleOrder[i]}>
+            {roles[roleOrder[i]]}
+            <select
+              value={id}
+              onChange={(e) => {
+                const next = [...order]
+                const j = order.indexOf(e.target.value)
+                next[i] = order[j]
+                next[j] = id
+                setOrder(next)
+              }}
+            >
+              {fight.teams.map((team) => (
+                <option key={team.id} value={team.id}>
+                  {team.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <button type="submit">Сохранить порядок</button>
+      </form>
+    </section>
+  )
+}
+
 export function FightEditor(props: EditorProps) {
   const { t, kind, submit } = props
   const minScore = kind === "bobr-trophy-ypt" ? 0 : 1
@@ -325,6 +421,9 @@ export function FightEditor(props: EditorProps) {
       </section>
       <div key={f.id} className={s.stack}>
         <div className={s.columns}>
+          {kind === "russian-spt" && (
+            <FightOrder key={JSON.stringify(f.teams.map((team) => team.id))} fight={f} submit={submit} />
+          )}
           <JuryEditor key={JSON.stringify(f.jury)} fight={f} users={t.users} submit={submit} />
           {kind === "bobr-trophy-ypt" && (
             <section>
@@ -376,7 +475,7 @@ export function FightEditor(props: EditorProps) {
               Действие {i + 1} · {a.problem ? problemName(a.problem) : "Задача не выбрана"}
             </summary>
             <div className={s.stack}>
-              <Calls {...props} action={a} />
+              <Calls key={JSON.stringify(a.problemCalls)} {...props} action={a} />
               {a.performances.map((p) => {
                 const team = t.teams.find((x) => x.id === p.team?.id)
                 const players = team ? teamPlayers(team) : []
@@ -392,21 +491,13 @@ export function FightEditor(props: EditorProps) {
                         {!players.length ? (
                           <p>В составе команды нет игроков или запасных.</p>
                         ) : (
-                          <form
-                            onSubmit={form((d) =>
-                              submit("player", { performanceID: p.id, playerID: text(d, "player") }),
-                            )}
-                          >
-                            <select aria-label="Выступающий" name="player" required defaultValue={p.player?.id ?? ""}>
-                              <option value="">Выберите игрока</option>
-                              {players.map((x) => (
-                                <option key={x.id} value={x.id}>
-                                  {fullName(x)}
-                                </option>
-                              ))}
-                            </select>
-                            <button type="submit">Назначить игрока</button>
-                          </form>
+                          <PlayerEditor
+                            key={JSON.stringify(performers(p).map((x) => x.id))}
+                            performance={p}
+                            players={players}
+                            kind={kind}
+                            submit={submit}
+                          />
                         )}
                       </section>
                       <section>
@@ -455,7 +546,17 @@ function Calls({ action: a, kind, t, submit }: EditorProps & { action: Action })
   const team = t.teams.find((x) => x.id === a.performances.find((p) => p.teamRole === "REPORTER")?.team?.id)
   const problems = kind === "bobr-trophy-ypt" ? (team?.problems ?? []) : t.problems
   const [rejected, setRejected] = useState(
-    a.problemCalls.filter((c) => c.callResult === "DECLINED").map((c) => c.calledProblem.problemID),
+    a.problemCalls
+      .filter((c) => c.callResult !== "ACCEPTED")
+      .map((c) => ({
+        problemID: c.calledProblem.problemID,
+        callStatus:
+          c.callResult === "DECLINED_FIGHT"
+            ? "DECLINE_FIGHT"
+            : c.callResult === "DECLINED_GLOBAL"
+              ? "DECLINE_GLOBAL"
+              : "DECLINE",
+      })),
   )
   if (!problems.length)
     return (
@@ -478,34 +579,54 @@ function Calls({ action: a, kind, t, submit }: EditorProps & { action: Action })
           "calls",
           {
             actionID: a.id,
-            calls: [
-              ...rejected.map((problemID) => ({ problemID, callStatus: "DECLINE" })),
-              { problemID: text(d, "accepted"), callStatus: "ACCEPT" },
-            ],
+            calls: [...rejected, { problemID: text(d, "accepted"), callStatus: "ACCEPT" }],
           },
           a.problemCalls.length ? "Заменить историю вызовов этого действия?" : undefined,
         ),
       )}
     >
       <h3>Вызовы · {team?.title}</h3>
-      {rejected.map((id, i) => (
+      {rejected.map((call, i) => (
         <div key={i} className={s.row}>
           <label className="flex-1">
             Отказ {i + 1}
             <select
               required
-              value={id}
-              onChange={(e) => setRejected(rejected.map((v, j) => (j === i ? e.target.value : v)))}
+              value={call.problemID}
+              onChange={(e) => setRejected(rejected.map((v, j) => (j === i ? { ...v, problemID: e.target.value } : v)))}
             >
               {options}
             </select>
           </label>
+          {kind === "russian-spt" && (
+            <label>
+              Срок отказа
+              <select
+                value={call.callStatus}
+                onChange={(e) =>
+                  setRejected(rejected.map((v, j) => (i === j ? { ...v, callStatus: e.target.value } : v)))
+                }
+              >
+                <option value="DECLINE_FIGHT">На бой</option>
+                <option value="DECLINE_GLOBAL">На турнир</option>
+              </select>
+            </label>
+          )}
           <button type="button" className={s.danger} onClick={() => setRejected(rejected.filter((_, j) => i !== j))}>
             Убрать
           </button>
         </div>
       ))}
-      <button type="button" className="bg-hover" onClick={() => setRejected([...rejected, ""])}>
+      <button
+        type="button"
+        className="bg-hover"
+        onClick={() =>
+          setRejected([
+            ...rejected,
+            { problemID: "", callStatus: kind === "russian-spt" ? "DECLINE_FIGHT" : "DECLINE" },
+          ])
+        }
+      >
         + Добавить отказ
       </button>
       <label>
