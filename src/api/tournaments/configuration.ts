@@ -1,3 +1,5 @@
+import { sortByRole, stf } from "@/api/ypt/model"
+import { roleByTitle } from "./fightOrder"
 import { EndpointBuilder, fetchBaseQuery } from "@reduxjs/toolkit/query"
 import { TOURNAMENTS_API } from "@/constants/APIEndpoints"
 import {
@@ -52,7 +54,7 @@ export const defineTournamentsEndpoints = (
     query: () => "get_available_tt",
     transformResponse: (response: unknown): TournamentTypeIntarface[] | null => {
       const parsed = TournamentTypeSchema.array().safeParse(response)
-      if (parsed.success) return parsed.data
+      if (parsed.success) return [...parsed.data.filter((type) => type.id !== stf.id && type.name !== stf.name), stf]
       console.error(`Unexpected response while parsing tournament types: ${parsed.error}`)
       return null
     },
@@ -80,7 +82,10 @@ export const defineTournamentsEndpoints = (
     query: ({ actionId }: { actionId: number }) => `action_table/${actionId}`,
     transformResponse: (response: unknown): FightActionInterface | null => {
       const parsed = fightActionSchema.safeParse(response)
-      if (parsed.success) return parsed.data
+      if (parsed.success) {
+        const { playerLines } = parsed.data
+        return { ...parsed.data, playerLines: sortByRole(playerLines, (line) => roleByTitle(line.role?.title)) }
+      }
       console.error(`Unexpected response while parsing action information: ${parsed.error}`)
       return null
     },

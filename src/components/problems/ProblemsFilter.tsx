@@ -8,7 +8,7 @@ import {
   DropdownTrigger,
 } from "@/components/ui/Dropdown"
 import { ReactNode, useEffect, useState } from "react"
-import Loading from "@/app/loading"
+import Loading from "@/app/(main)/loading"
 import { useAppSelector } from "@/redux_stores/Global/tournamentTypeRedixStore"
 import { AddProblem } from "./ProblemForms"
 import { ProblemSectionInterface } from "@/types/problemAPI"
@@ -71,8 +71,8 @@ export default function ProblemFilters({
           <ShareButton />
         </div>
       </div>
-      <AddProblem targetTTID={ttid} targetYear={year} />
-      {!isPending && children}
+      {isModerator && <AddProblem targetTTID={ttid} targetYear={year} />}
+      {isPending ? <Loading /> : children}
     </>
   )
 }

@@ -72,7 +72,7 @@ export default function TournamentCardsSpinner({
           )}
           {currentItems.map((tournamentCard) => (
             <TournamentCard
-              key={tournamentCard.id}
+              key={tournamentCard.path ?? tournamentCard.id}
               tournamentCard={tournamentCard}
               isExtended={false}
               isCreate={false}

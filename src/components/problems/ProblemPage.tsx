@@ -13,28 +13,11 @@ import { RiFileAddLine } from "react-icons/ri"
 import { BiImageAdd } from "react-icons/bi"
 import { AiOutlineVideoCameraAdd } from "react-icons/ai"
 import ProblemTTUpdator from "../Redux/ProblemTTUpdator"
-import { cookies } from "next/headers"
-import { makeAuthStoreServer } from "@/api/auth/serverStore"
-import { authApiServer } from "@/api/auth/serverApiInterface"
 import { makeMaterialsStoreServer } from "@/api/materials/serverStore"
 import { materialsApiServer } from "@/api/materials/serverApiInterface"
 
 async function ProblemPage({ problem }: { problem: ProblemInterface }) {
-  const token = (await cookies()).get("mtiyt_auth_token")?.value ?? ""
-  const authStore = makeAuthStoreServer()
-  const authPromise = authStore.dispatch(
-    authApiServer.endpoints.fetchPermissions.initiate({
-      token: token,
-    }),
-  )
-  const { data: userAuth, error: authError } = await authPromise
-
-  let isModerator = false
-  if (userAuth && userAuth.rights.length !== 0) {
-    isModerator = userAuth.rights
-      .map((right) => right.right_flag == "MODERATE_PROBLEMS_" + problem.tournament_type)
-      .some((x) => x)
-  }
+  const isModerator = false
   const allMaterialIds = problem.materials
 
   const store = makeMaterialsStoreServer()
@@ -108,7 +91,7 @@ async function ProblemPage({ problem }: { problem: ProblemInterface }) {
                         />
                       )
                     })}
-                    {!primaryVideoMaterial && (
+                    {isModerator && !primaryVideoMaterial && (
                       <div className={style.addingVideoContainer}>
                         <PendingEmbeddingsList
                           problemId={problem.id}

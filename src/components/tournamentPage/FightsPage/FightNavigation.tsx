@@ -17,7 +17,7 @@ export default function FightNavigationWrapper() {
   )
 }
 
-function FightNavigation() {
+export function FightNavigation({ schedule }: { schedule?: { team: React.ReactNode; jury: React.ReactNode } }) {
   const tabs: TabInterface[] = [
     // {
     //     title: "Общая информация",
@@ -59,8 +59,8 @@ function FightNavigation() {
             className="w-ful outline-accent-primary relative flex h-fit items-center justify-center py-2.5 -outline-offset-1 focus-visible:rounded-md focus-visible:outline"
             value={item.value}
           >
-            {item.value === "juryTimetable" && <FightTable type="jury"></FightTable>}
-            {item.value === "teamTimetable" && <FightTable type="team"></FightTable>}
+            {item.value === "juryTimetable" && (schedule?.jury ?? <FightTable type="jury" />)}
+            {item.value === "teamTimetable" && (schedule?.team ?? <FightTable type="team" />)}
           </Tabs.Panel>
         ))}
       </Tabs.Root>

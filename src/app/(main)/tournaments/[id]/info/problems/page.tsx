@@ -35,11 +35,13 @@ export default async function InfoProblemsTournamentPage({ params }: { params: P
     ),
   )
   const { data: problems, isLoading, isError, error } = await promise
+  const sortedProblems =
+    problems && [...problems].sort((a, b) => (a.local_number ?? a.global_number) - (b.local_number ?? b.global_number))
   return (
     <>
       <h1 className="text-text-main mx-auto mt-3 mb-5 text-center text-2xl font-bold">Задачи на турнире</h1>
       {isError && <div>Ошибка загрузки задач: {JSON.stringify(error)}</div>}
-      <ProblemsList problems={problems} isEditable={false} sectionsFilter={[]} />
+      <ProblemsList problems={sortedProblems} isEditable={false} sectionsFilter={[]} />
     </>
   )
 }

@@ -1,5 +1,6 @@
 "use client"
 
+import { useFightTeams } from "@/api/tournaments/clientApiInterface"
 import { useGetUserByIdQuery } from "@/api/users/clientApiInterface"
 import twclsx from "@/utils/twClassMerge"
 import { EventData } from "@/components/tournamentPage/FightsPage/FightTable"
@@ -8,7 +9,6 @@ import { FaExternalLinkAlt } from "react-icons/fa"
 
 export default function FightTable({ fight, type }: { fight: EventData[]; type: "team" | "jury" }) {
   const maxTeams = Math.max(...fight.map((room) => room.teams?.length ?? 0))
-  const maxTeamsArr = Array.from({ length: maxTeams })
   const maxJouries = Math.max(...fight.map((room) => room.jouries.length))
   const maxJouriesArr = Array.from({ length: maxJouries })
 
@@ -51,7 +51,7 @@ export default function FightTable({ fight, type }: { fight: EventData[]; type: 
     )
   }
   // --------------DELETE LATER-------------
-  const roomNames = ["A", "B", "C", "D", "E", "F"]
+  const roomNames = ["А", "Б", "В", "Г", "Д", "Е"]
   // ---------------------------------------
   return (
     <div className="border-border mt-2 flex h-full w-[75vw] flex-col gap-2 md:mt-0 md:w-full md:flex-row md:gap-0 md:overflow-auto md:border-t">
@@ -77,18 +77,7 @@ export default function FightTable({ fight, type }: { fight: EventData[]; type: 
             {formatDate(new Date(fightItem.startTime))} (локальное время)
           </div>
 
-          {type === "team" &&
-            maxTeamsArr.map((item, idx) => {
-              const team = fightItem.teams?.[idx]
-              return (
-                <div
-                  key={idx}
-                  className="border-border text-text-main h-10 truncate border-t p-2 text-center font-medium"
-                >
-                  {team ? team.name : ""}
-                </div>
-              )
-            })}
+          {type === "team" && <RoomTeams fight={fightItem} count={maxTeams} />}
 
           {type === "jury" &&
             maxJouriesArr.map((item, idx) => {
@@ -106,4 +95,13 @@ export default function FightTable({ fight, type }: { fight: EventData[]; type: 
       ))}
     </div>
   )
+}
+
+function RoomTeams({ fight, count }: { fight: EventData; count: number }) {
+  const teams = useFightTeams(fight)
+  return Array.from({ length: count }, (_, idx) => (
+    <div key={idx} className="border-border text-text-main h-10 truncate border-t p-2 text-center font-medium">
+      {teams?.[idx]?.name}
+    </div>
+  ))
 }

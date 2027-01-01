@@ -1,13 +1,9 @@
 import footerStyle from "@/styles/components/sections/app/footer.module.css"
-import LogoWithTT from "@/components/ui/LogoWithTT"
 import Link from "next/link"
 import { FILES_SERVER } from "@/constants/APIEndpoints"
-import { cookies } from "next/headers"
-import { makeTournamentsStoreServer } from "@/api/tournaments/serverStore"
-import { tournamentsApiServer } from "@/api/tournaments/serverApiInterface"
-import ColoredTType from "@/components/ui/ColoredTType"
+import { CurrentTournamentType } from "@/components/ui/ColoredTType"
 
-export default async function Footer() {
+export default function Footer() {
   const leftCol = [
     { id: 1, label: "GitHub", href: "https://github.com/MTI-System/MTI-site" },
     { id: 2, label: "Telegram", href: "https://t.me/mty_ypt" },
@@ -19,11 +15,6 @@ export default async function Footer() {
     { id: 3, label: "О нас", href: "/about" },
   ]
 
-  const initTT = (await cookies()).get("mtiyt_tournamentType")?.value ?? "1"
-  const store = makeTournamentsStoreServer()
-  const promise = store.dispatch(tournamentsApiServer.endpoints.getAvailableTournamentTypes.initiate({}))
-  const { data: tournamentTypes } = await promise
-  const currentTT = tournamentTypes?.find((tt) => tt.id === Number(initTT))
   return (
     <>
       <footer className="bg-bg-alt p-5">
@@ -32,7 +23,7 @@ export default async function Footer() {
             <div className="flex flex-col items-center gap-4 lg:flex-row lg:gap-8">
               <div className="text-text-main flex flex-col items-center text-3xl font-bold">
                 <span>МТИ</span>
-                <ColoredTType ttName={currentTT?.name ?? "ТЮФ"} ttColor={currentTT?.color ?? "#000000"} />
+                <CurrentTournamentType />
               </div>
 
               <div className="flex flex-col gap-1 pt-3">

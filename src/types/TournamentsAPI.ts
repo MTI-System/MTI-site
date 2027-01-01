@@ -54,6 +54,7 @@ export const TournamentResultsTableLine = z.object({
   team_id: z.number(),
   team_name: z.string(),
   is_unknown_team: z.boolean(),
+  isOutsideScore: z.boolean().optional(),
   scores: z.array(TournamentScoreEntity),
   resultScore: z.number(),
   opening_score: z.number().optional(),
@@ -246,7 +247,7 @@ export const teamLogsSchema = z.object({
         .optional(),
       reported: z.array(ProblemSchema.nullable()),
       opposed: z.array(ProblemSchema.nullable()),
-      rejected: z.array(ProblemSchema.nullable()),
+      rejected: z.array(ProblemSchema.extend({ declineLabel: z.string().optional() }).nullable()),
       players: z.array(
         z.object({
           id: z.number(),
@@ -283,7 +284,7 @@ export type FightContainerInfoInterface = z.infer<typeof fightContainerInfoSchem
 
 export type TournamentResultsTableEntity = z.infer<typeof TournamentResultsTableEntity>
 export type TournamentUserResults = z.infer<typeof TournamentUserResults>
-export type TournamentCardInterface = z.infer<typeof TournamentCard>
+export type TournamentCardInterface = z.infer<typeof TournamentCard> & { path?: string }
 export type FightContainerCardInterface = z.infer<typeof FightContainerCard>
 export type BadgeInterface = z.infer<typeof Badge>
 export type TeamLogsInterface = z.infer<typeof teamLogsSchema>

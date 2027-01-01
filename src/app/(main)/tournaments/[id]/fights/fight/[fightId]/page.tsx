@@ -94,7 +94,7 @@ function Fight({ fightData, tournamentId }: { fightData: FightInformationInterfa
       {fightData.label === "Открытие" && <h1 className="text-text-main mx-auto my-5 text-center text-2xl font-bold">Выступления</h1>}
 
       <div className="border-border overflow-x-auto rounded-2xl border">
-        <FightTable teams={fightData.teams ?? []} tournamentId={tournamentId} fightName={fightData.label ?? ""} />
+        <FightTable fight={fightData} tournamentId={tournamentId} />
       </div>
 
       <ActionTabs fightData={fightData} tournamentId={tournamentId} />

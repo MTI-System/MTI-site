@@ -14,7 +14,28 @@ export default async function ResultsTable({ tournamentId }: { tournamentId: num
     tournamentsApiServer.endpoints.getTournamentCard.initiate({ id: tournamentId }),
   )
   const isYNT = tournament?.tournament_type === 2
-  // const table = await fetchTournamentTable(tournamentId)
+  return (
+    <ResultsGrid
+      table={table ?? undefined}
+      isYNT={isYNT}
+      tournamentId={tournamentId}
+      base={`/tournaments/${tournamentId}`}
+    />
+  )
+}
+export function ResultsGrid({
+  table,
+  isYNT = false,
+  tournamentId,
+  base,
+  diplomas,
+}: {
+  table?: import("@/types/TournamentsAPI").TournamentResultsTableEntity
+  isYNT?: boolean
+  tournamentId?: number
+  base: string
+  diplomas?: ReadonlyMap<number, React.ReactNode>
+}) {
   const trStyle = "font-medium bg-transparent"
   const maxScore = Math.max(...(table?.table_lines.map((l) => Math.max(...l.scores.map((s) => s.score))) ?? [0]))
   const minScore = Math.min(
@@ -75,7 +96,7 @@ export default async function ResultsTable({ tournamentId }: { tournamentId: num
                 >
                   <Link
                     className="text-text-main hover:bg-hover text-md flex h-full w-full cursor-pointer flex-row items-center justify-center px-2 py-4 font-medium sm:text-sm lg:text-lg"
-                    href={`/tournaments/${tournamentId}/fights/${score.fight_container_id}`}
+                    href={`${base}/fights/${score.fight_container_id}`}
                   >
                     {score.fight_container_name.toUpperCase()}
                   </Link>
@@ -108,21 +129,22 @@ export default async function ResultsTable({ tournamentId }: { tournamentId: num
 
           <tbody className="divide-border divide-y">
             {table?.table_lines.map((line, idx) => {
+              const outsideScore = line.isOutsideScore ?? (tournamentId === 10 && [52, 53, 46].includes(line.team_id))
               return (
                 <tr key={idx}>
                   <td className={trStyle}>
                     <Link
-                      className="text-text-main hover:bg-hover text-md flex h-full w-full cursor-pointer flex-row px-8 py-2 font-medium sm:text-sm lg:text-lg"
-                      href={`/tournaments/${tournamentId}/team/${line.team_id}`}
+                      className="text-text-main hover:bg-hover text-md flex h-full w-full cursor-pointer flex-col px-8 py-2 font-medium sm:text-sm lg:text-lg"
+                      href={`${base}/team/${line.team_id}`}
                     >
                       {line.team_name}
+                      {diplomas?.get(line.team_id)}
                     </Link>
                   </td>
                   {isYNT && (
                     <td
                       className={twclsx(trStyle, "text-text-main text-md px-2 py-1 text-center md:text-lg", {
-                        "text-text-hover!":
-                          (line.team_id === 52 || line.team_id === 53 || line.team_id === 46) && tournamentId === 10,
+                        "text-text-hover!": outsideScore,
                       })}
                     >
                       {line.result_win_coefficient}
@@ -139,8 +161,7 @@ export default async function ResultsTable({ tournamentId }: { tournamentId: num
                         trStyle,
                         "text-text-main text-md cursor-pointer rounded-full px-2 py-1 text-center sm:text-sm lg:text-lg",
                         {
-                          "text-text-hover!":
-                            (line.team_id === 52 || line.team_id === 53 || line.team_id === 46) && tournamentId === 10,
+                          "text-text-hover!": outsideScore,
                         },
                       )}
                     >
@@ -155,9 +176,7 @@ export default async function ResultsTable({ tournamentId }: { tournamentId: num
                             trStyle,
                             "text-text-main text-md cursor-pointer rounded-full px-3 py-1 text-center sm:text-sm lg:text-lg",
                             {
-                              "text-text-hover!":
-                                (line.team_id === 52 || line.team_id === 53 || line.team_id === 46) &&
-                                tournamentId === 10,
+                              "text-text-hover!": outsideScore,
                               [style.sampledText]: !isYNT,
                             },
                           )}
@@ -173,14 +192,12 @@ export default async function ResultsTable({ tournamentId }: { tournamentId: num
                           trStyle,
                           "text-text-main text-md cursor-pointer rounded-full px-4 py-1 text-center sm:text-sm lg:text-lg",
                           {
-                            "text-text-hover!":
-                              (line.team_id === 52 || line.team_id === 53 || line.team_id === 46) &&
-                              tournamentId === 10,
+                            "text-text-hover!": outsideScore,
                             [style.sampledText]: !isYNT,
                           },
                         )}
                         style={{
-                          ["--t" as any]: (score.score - minScore) / (maxScore - minScore),
+                          ["--t" as any]: (score.score - minScore) / (maxScore - minScore || 1),
                         }}
                       >
                         {score.score}
@@ -193,9 +210,10 @@ export default async function ResultsTable({ tournamentId }: { tournamentId: num
                       <td
                         key={`${idx}  ${index}`}
                         className={twclsx(trStyle, "px-2 py-1 text-center", {
+                          "text-text-hover!": outsideScore,
                           [style.sampledText]: !isYNT,
                         })}
-                        style={{ ["--t" as any]: (0 - minScore) / (maxScore - minScore) }}
+                        style={{ ["--t" as any]: (0 - minScore) / (maxScore - minScore || 1) }}
                       >
                         0
                       </td>
@@ -203,14 +221,11 @@ export default async function ResultsTable({ tournamentId }: { tournamentId: num
                   {!isYNT && (
                     <td
                       className={twclsx(trStyle, "text-text-main text-md px-3 py-1 md:text-lg", {
-                        "text-text-hover!":
-                          (line.team_id === 52 || line.team_id === 53 || line.team_id === 46) && tournamentId === 10,
+                        "text-text-hover!": outsideScore,
                       })}
                     >
                       {line.resultScore}
-                      {(line.team_id === 52 || line.team_id === 53 || line.team_id === 46) &&
-                        tournamentId === 10 &&
-                        " (Вне зачёта)"}
+                      {outsideScore && " (Вне зачёта)"}
                     </td>
                   )}
                 </tr>

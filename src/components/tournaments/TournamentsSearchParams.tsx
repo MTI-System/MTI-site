@@ -26,7 +26,6 @@ export default function TournamentsSearchParams({
   const pathname = usePathname()
   const [isMounted, setMounted] = useState(false)
   const [isPending, startTransition] = useTransition()
-  const [isNoRefreshInternal, setIsNoRefreshInternal] = useState(isNoRefresh)
   useEffect(() => {
     dispatch(setIsPending(isPending))
   }, [isPending])
@@ -62,12 +61,10 @@ export default function TournamentsSearchParams({
     params.set("year", (year ?? 2025).toString())
     params.set("state", state)
     params.set("page", (page ?? 1).toString())
-    if (params.toString() == new URLSearchParams(searchParams).toString()) {
-      return
-    }
-    if (isNoRefreshInternal) {
-      window.history.replaceState(null, "Tournaments", `${pathname}?${params.toString()}`)
-      setIsNoRefreshInternal(false)
+    // Only fill missing URL defaults without fetching when the rendered list already matches.
+    const rendered = new URLSearchParams(searchParams)
+    if (Array.from(params).every(([key, value]) => rendered.get(key) === value)) {
+      if (isNoRefresh) window.history.replaceState(null, "", `${pathname}?${params}`)
       return
     }
 
